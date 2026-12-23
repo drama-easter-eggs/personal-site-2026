@@ -61,7 +61,7 @@ function tree(count, max, color, shape, text) {
   return svg(w, h, `<path d="M48 ${r}V${h}" stroke="${INK}" stroke-width="6"/>
     <path d="${d}z" fill="#7a1a08" opacity=".4" transform="translate(3 3)"/>
     <path d="${d}z" fill="${color}" stroke="${PAPER}" stroke-width="2.5"/>
-    <text x="48" y="${r + 1}" dy=".36em" text-anchor="middle" font-weight="900" font-size="${Math.max(15, r * .62).toFixed(1)}" fill="${color === HOT ? PAPER : INK}">${text}</text>`);
+    ${r < 15 ? '' : `<text x="48" y="${r + 1}" dy=".36em" text-anchor="middle" font-weight="900" font-size="${Math.max(15, r * .62).toFixed(1)}" fill="${color === HOT ? PAPER : INK}">${text}</text>`}`);
 }
 
 /* 亮窗數依比例，最多人去的通路固定 20 扇。屋頂依通路而異 */
