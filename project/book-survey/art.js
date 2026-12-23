@@ -178,6 +178,29 @@ function receipt(h, color) {
   return svg(w, h + 7, `<path d="${edge}z" fill="#7a1a08" opacity=".35" transform="translate(3 3)"/><path d="${edge}z" fill="${color}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>${rows}`);
 }
 
+/* 還沒解鎖的整體洞察：封著的信封，封蠟是那顆星星，光從縫裡透出來 */
+function envelope() {
+  const id = 'e' + uid++;
+  return svg(250, 172, `<defs><linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2b1512"/><stop offset=".6" stop-color="#4a1b13"/><stop offset="1" stop-color="#8a2d18"/></linearGradient></defs>
+    <rect x="3" y="6" width="244" height="163" rx="5" fill="url(#${id})" stroke="#ffb98a" stroke-width="1.6"/>
+    <path d="M4 168 100 84M246 168 150 84" stroke="#ff9a62" stroke-opacity=".35" stroke-width="1.6"/>
+    <path class="leak" d="M4 8 125 106 246 8" fill="none" stroke="#ffcf8f" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M4 7 125 101 246 7z" fill="#5a2015" stroke="#ffc79a" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M125 74c12-3 17 2 25 9s7 14 4 24-8 18-20 20-20 1-28-6-10-16-6-27 13-17 25-20z" fill="#a8160f"/><circle cx="126" cy="101" r="21" fill="#d5321a"/><circle cx="126" cy="101" r="21" fill="none" stroke="#7d1a0b" stroke-width="2"/>${star(126, 102, 14, SUN, 6)}`);
+}
+/* 解鎖了但還沒寫好：直書的稿紙，寫到一半 */
+function draft() {
+  const cell = 46, x0 = 32, y0 = 26, cols = ['', '撰寫中', '一生懸命', '研究者'];   // 從右往左讀
+  let s = '';
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 5; r++) {
+    const x = x0 + c * (cell + 7), y = y0 + r * cell, t = cols[c][r];
+    s += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="#d5321a" stroke-opacity=".55" stroke-width="1.4"/>`;
+    if (t) s += `<text x="${x + cell / 2}" y="${y + cell / 2}" dy=".36em" text-anchor="middle" font-family="'LXGW WenKai TC','BiauKai','DFKai-SB',serif" font-weight="700" font-size="37" fill="${INK}">${t}</text>`;
+  }
+  return `<div class="draft" role="img" aria-label="研究者一生懸命撰寫中">${svg(270, 282, `<path d="M5 5 266 2l2 276-264 2z" fill="#5a1208" opacity=".4" transform="translate(5 6)"/><path d="M4 4 266 3l2 275-265 2z" fill="#f6efe2"/>${s}
+    <g class="pen"><g transform="translate(11 -14) rotate(106 89 198)"><path d="M98 170l-9 28 25-15z" fill="${PAPER}" stroke="${INK}" stroke-width="2"/><path d="M89 198l3-10 6 5z" fill="${INK}"/><path d="M98 170 170 58l19 12-75 113z" fill="${SUN}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M170 58l8-12q6-5 13 0t6 12l-8 12z" fill="${HOT}" stroke="${INK}" stroke-width="2.4"/></g></g>`)}</div>`;
+}
+
 /* 照片剪貼 */
 const cut = (name, w, style = '') => `<img class="cut" src="art/${name}.webp" alt="" draggable="false" style="width:${w};${style}">`;
 /* 拉頁把手上的箭頭 */
@@ -241,5 +264,6 @@ const WALLS = {
   genres: scene(star(18, 186, 10, SUN, 20) + star(326, 176, 11, PAPER, -6)),
   shops: scene(star(20, 104, 10, SUN, 8) + star(320, 92, 13, PAPER, 14)),
   notes: scene(star(306, 116, 22, SUN, 10) + star(28, 128, 12, PAPER, -14) + star(262, 92, 8, PAPER, 0)),
+  insight: scene(star(20, 74, 10, SUN, -10) + star(322, 60, 11, PAPER, 12)),
   colophon: scene(star(22, 60, 10, SUN, -10) + star(320, 48, 9, PAPER, 12))
 };

@@ -22,9 +22,12 @@ const PAGES = [
   { id: 'cover', name: '封面' }, { id: 'books', name: '推薦書' }, { id: 'reasons', name: '原因' }, { id: 'unknown', name: '初識' },
   { id: 'extra', name: '加購' },
   { id: 'who', name: '讀者輪廓' }, { id: 'reads', name: '多常看書' }, { id: 'spend', name: '買書花費' }, { id: 'genres', name: '讀者興趣' }, { id: 'shops', name: '通路' }, { id: 'notes', name: '紙條' },
-  { id: 'colophon', name: '版權頁' }
+  { id: 'insight', name: '整體洞察' }, { id: 'colophon', name: '版權頁' }
 ];
-const NOTES = PAGES.findIndex(p => p.id === 'notes');
+const NOTES = PAGES.findIndex(p => p.id === 'notes'), INSIGHT = PAGES.findIndex(p => p.id === 'insight');
+/* 整體洞察：滿 300 人才解鎖。內文寫在 insight.txt，還沒寫就顯示「撰寫中」 */
+const UNLOCK = 300, sealed = () => data.respondents < UNLOCK;
+let insight = [], cards = [], cardAt = 0, askedInsight = false;
 let TILT = 55, LEAN = 30, F, T; // 下頁躺平與上頁後仰的角度（依螢幕算）、紙的長度、書的厚度
 let data = window.BOOK_SNAPSHOT, W, H, P, S;
 let source = 'snapshot';      // 目前資料的來源：snapshot、saved（上次看到的）、live
@@ -118,6 +121,7 @@ const COPY = {
     return [`最多人走進的書店<br>是${esc(top.name)}`, ''];
   },
   notes: () => ['讀者留下的紙條', ''],
+  insight: () => sealed() ? [`滿 ${UNLOCK} 人，<br>解鎖整體洞察`, `<b>再 ${UNLOCK - data.respondents} 人就能打開</b>`] : ['整體洞察', ''],
   colophon: () => ['版權頁', '']
 };
 const copy = i => COPY[PAGES[i].id]();
@@ -258,6 +262,15 @@ function pieces(i) {
   if (id === 'colophon') return [
     { x: 0, d: .4, w: 300, deco: true, wait: 0, html: colophon() },
     { x: 0, d: .95, w: 96, deco: true, wait: .12, html: cut('books', '96px') }];
+  if (id === 'insight') {
+    if (sealed()) return [
+      { x: 0, d: .5, w: 250, wait: 0, label: `整體洞察還沒解鎖，再 ${UNLOCK - data.respondents} 人就能打開`, html: envelope() },
+      { x: 0, d: .86, w: 250, deco: true, wait: .1, html: `<span class="meter" style="--at:${data.respondents / UNLOCK}"></span>` }];
+    if (!insight.length) return [{ x: 0, d: .72, w: 270, deco: true, wait: 0, html: draft() }];
+    const card = { x: 0, d: .74, w: 312, deco: true, card: true, wait: 0, html: '<div class="essay"></div>' };
+    return [card, ...[[-1, '上一段'], [1, '下一段']].map(([turn, name]) => ({ x: turn * 92, d: .97, w: 84, turn, wait: .1, label: name, html: `<span class="tag">${name}</span>` })),
+      { x: 0, d: .97, w: 60, deco: true, wait: .1, html: '<span class="folio"></span>' }];
+  }
   if (id === 'notes') {
     const many = data.notes.length > 1;
     const card = { x: 0, d: .2, w: 300, deco: true, note: true, wait: 0, html: `<div class="note">${data.notes.length ? esc(note()) : '還沒有公開的紙條。之後會慢慢出現在這裡。'}</div>` };
@@ -287,8 +300,9 @@ function buildSpread(i) {
     s.floor.querySelector('canvas') && foil(s.floor.querySelector('canvas'))(.1, .1);
     body.rings.innerHTML = st.id === 'zine' ? `<svg viewBox="0 0 351 40">${thread()}</svg>` : '';   // 手工小誌內頁看得到縫線
   } else {
-    s.wall = add(el('section', 'sheet wall ' + page.id, `${WALLS[page.id]}${torn}<div class="head"><h2></h2><p></p></div>`));
-    s.floor = add(el('div', 'sheet floor ' + page.id, '<i class="torn low"></i>'));
+    const dark = i === INSIGHT && sealed() ? ' sealed' : '';
+    s.wall = add(el('section', 'sheet wall ' + page.id + dark, `${WALLS[page.id]}${torn}<div class="head"><h2></h2><p></p></div>`));
+    s.floor = add(el('div', 'sheet floor ' + page.id + dark, '<i class="torn low"></i>'));
     // 點書角翻頁：下面兩角翻到下一頁，上面兩角往回翻。圖案疊在書角上面，重疊的地方以圖案為準。
     // 鍵盤和報讀軟體用底下的「上一頁」「下一頁」
     for (const [sheet, step, edge] of [[s.wall, -1, 'back'], [s.floor, 1, 'on']]) for (const side of ['l', 'r']) {
@@ -346,6 +360,64 @@ function fitNote() {
   while (lo < hi) { const m = lo + hi + 1 >> 1; n.textContent = text.slice(0, m).join('').trimEnd() + '…'; if (over()) hi = m - 1; else lo = m; }
   n.textContent = text.slice(0, lo).join('').trimEnd() + '…';
 }
+/* 讀 insight.txt：空一行分段，「# 」開頭是小標，「//」開頭的行是給自己看的說明，不會出現在書裡 */
+async function loadInsight() {
+  if (askedInsight || sealed()) return;
+  askedInsight = true;
+  try {
+    const r = await fetch('insight.txt', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const text = (await r.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+    if (/^\s*</.test(text)) return;   // 有些主機找不到檔案時會回一個網頁
+    insight = text.replace(/^[ \t]*#+[ \t]*(.+)$/gm, '\n\n# $1\n\n').split(/\n[ \t]*\n/).map(t => t.trim()).filter(Boolean)
+      .map(t => t.startsWith('# ') ? { head: true, text: t.slice(2).trim() } : { text: t });
+  } catch { return; }   // 讀不到就維持「撰寫中」
+  if (insight.length) freshInsight();
+}
+function freshInsight() {
+  if (drag || pos !== current) return void setTimeout(freshInsight, 400);
+  buildSpread(INSIGHT); measure();
+}
+const block = b => b.head ? `<h3>${esc(b.text)}</h3>` : `<p>${esc(b.text).replace(/\n/g, '<br>')}</p>`;
+/* 洞察的紙卡：短文放大，長文分成好幾張，用下面的按鈕換 */
+function fitInsight() {
+  const it = spreads[INSIGHT].items.find(x => x.card);
+  if (!it) return;
+  const n = it.inner.firstChild, room = (screenY(it.d) - H * .022 - 62 * S) / S - 4;
+  const fits = list => { n.innerHTML = list.map(block).join(''); return n.offsetHeight <= room; };
+  let fs = 21;
+  do n.style.fontSize = fs + 'px'; while (!fits(insight) && --fs > 16);
+  cards = [];
+  if (fits(insight)) cards = [insight];
+  else {
+    let page = [];
+    const flush = () => { const last = page.at(-1)?.head ? page.pop() : null; if (page.length) cards.push(page); page = last ? [last] : []; };   // 小標不要孤零零留在最後
+    for (let b of insight) while (b) {
+      if (fits([...page, b])) { page.push(b); b = null; continue; }
+      const c = Array.from(b.text); let lo = 0, hi = c.length;
+      while (lo < hi) { const m = lo + hi + 1 >> 1; if (fits([...page, { ...b, text: c.slice(0, m).join('') }])) lo = m; else hi = m - 1; }
+      let cut = lo; while (cut > lo * .5 && !/[。！？；\n]/.test(c[cut - 1])) cut--;   // 盡量在句子結尾分頁
+      if (cut <= lo * .5) { cut = lo; while (cut > 1 && /[，。、！？；：」』）]/.test(c[cut] || '')) cut--; }
+      const only = page.every(x => x.head);
+      if (b.head || lo < 40 && !only) { if (only) { page.push(b); b = null; } flush(); continue; }
+      cut = Math.max(1, cut);
+      page.push({ ...b, text: c.slice(0, cut).join('').trimEnd() });
+      const rest = c.slice(cut).join('').trimStart(); b = rest ? { ...b, text: rest } : null; flush();
+    }
+    if (page.length) cards.push(page);
+  }
+  cardAt = clamp(cardAt, 0, cards.length - 1);
+  n.style.minHeight = cards.length > 1 ? room + 'px' : '';
+  showCard();
+}
+function showCard() {
+  const s = spreads[INSIGHT], many = cards.length > 1;
+  s.items.find(x => x.card).inner.firstChild.innerHTML = cards[cardAt].map(block).join('');
+  for (const it of s.items) {
+    if (it.turn) { it.inner.style.display = many ? '' : 'none'; it.inner.disabled = !cards[cardAt + it.turn]; }
+    const f = it.inner.querySelector('.folio'); if (f) f.textContent = many ? `${cardAt + 1} / ${cards.length}` : '';
+  }
+}
 /* 版權頁的紙卡：字級由大往小試，直到放得進標題和下半頁之間 */
 function fitColophon() {
   const it = spreads[PAGES.length - 1].items[0], n = it.inner.firstChild;
@@ -358,6 +430,7 @@ const kin = (i, it) => spreads[i].items.filter(x => x.label === it.label);
 function tap(i, it) {
   if (it.draw) return drawNote(it.draw, it);
   if (it.pull) return pullTo(1);
+  if (it.turn) { cardAt = clamp(cardAt + it.turn, 0, cards.length - 1); showCard(); $('live').textContent = cards[cardAt].map(b => b.text).join(' '); return; }
   setCopy(spreads[i], i, it.say);
   kin(i, it).forEach(x => x.node.classList.add('lit'));   // 點到的才露出人數
   $('live').textContent = it.label;
@@ -408,7 +481,7 @@ function measure() {
   st.setProperty('--upright', 1 / Math.cos(LEAN * Math.PI / 180));                   // 上頁後仰時字會變扁，先拉長抵銷
   st.setProperty('--s', S); spreads[0].floor.firstChild.style.transform = `scale(${W / 351},${F / 506})`;
   spreads.forEach(s => s.wall && fitHead(s));
-  fitNote(); fitColophon(); render(); sizePull();
+  fitNote(); fitInsight(); fitColophon(); render(); sizePull();
 }
 
 /* ---------- 立體書的機構 ----------
@@ -726,7 +799,7 @@ function apply(next) {
     for (let i = 0; i < PAGES.length; i++) buildSpread(i);
     buildPull();
   }
-  fillIntro(); announce(current); measure(); reveal();
+  fillIntro(); announce(current); measure(); reveal(); loadInsight();
 }
 /* 平常每分鐘問一次；一直沒變化或連不上時慢慢拉長，每個人的時間也錯開，不要同一秒湧進去 */
 const wave = .85 + Math.random() * .3;
@@ -796,9 +869,9 @@ if (cfg.demo) {   // 只給預覽頁用：拉一拉就能看不同人數的樣�
   const box = el('label', 'demo', `<span></span><input type="range" min="1" max="520" value="${data.respondents}">`), bar = box.lastChild;
   document.body.append(box); document.body.classList.add('trial');
   const say = () => { box.firstChild.textContent = `試看 ${bar.value} 人`; }; say();
-  bar.oninput = () => { say(); data.respondents = +bar.value; if (current) return; buildSpread(0); fillIntro(); measure(); };
+  bar.oninput = () => { say(); data.respondents = +bar.value; buildSpread(INSIGHT); if (!current) buildSpread(0); fillIntro(); measure(); loadInsight(); };
 }
 if (cfg.endpoint && source === 'snapshot' && !fromHash()) { document.body.classList.add('wait'); setTimeout(reveal, HOLD); }
-refresh(); setInterval(tick, 5000);
+loadInsight(); refresh(); setInterval(tick, 5000);
 document.addEventListener('visibilitychange', tick);
 }
