@@ -1,4 +1,3 @@
-// 12/20 的問卷快照。後端連不上時，書會用這一份。
 window.BOOK_SNAPSHOT = {
  "updatedAt": "12/20 18:52",
  "respondents": 62,
