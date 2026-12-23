@@ -26,7 +26,7 @@ function halftone(w, h, step, dark) {
 }
 const FACADE = halftone(98, 150, 3.2, (u, v) => .84 - .55 * v + (u > .8 ? .2 : 0));
 
-const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
+const svg = (w, h, body, box = `0 0 ${w} ${h}`) => `<svg viewBox="${box}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
 let uid = 0;
 
 /* banner 上那種手剪的五角星 */
@@ -123,6 +123,30 @@ function buyer(more, k) {
     <circle cx="30" cy="27" r="14" fill="${PAPER}"/><path d="${hair}" fill="${INK}"/><circle cx="25" cy="30" r="1.7" fill="${INK}"/><circle cx="35" cy="30" r="1.7" fill="${INK}"/>${books}</g>`);
 }
 
+/* 讀者輪廓頁：從書後面露出眼睛的讀者。每個人長得一樣，只有大小跟著人數變（面積＝人數） */
+function reader(h) {
+  const id = 'q' + uid++, coat = 'M9 92l5-32q20-12 40 0l5 32z', out = `stroke="${PAPER}" stroke-width="7" stroke-linejoin="round"`;
+  return svg(h * .74, h, `<path d="${coat}" fill="${INK}" ${out}/><circle cx="34" cy="27" r="20" fill="${INK}" ${out}/>
+    <clipPath id="${id}"><path d="${coat}"/></clipPath><image href="${FACADE}" x="2" y="50" width="66" height="100" preserveAspectRatio="none" clip-path="url(#${id})"/>
+    <circle cx="34" cy="28" r="18.5" fill="${PAPER}"/><path d="M15 27C14 2 54 2 53 27q-6-7-11-9-5 5-13 5-9 0-14 4z" fill="${INK}"/><circle cx="27" cy="31" r="2.5" fill="${INK}"/><circle cx="41" cy="31" r="2.5" fill="${INK}"/>
+    <path d="M34 45q-11-7-23-3v29q12-3 23 3 11-6 23-3V42q-12-4-23 3z" fill="${SUN}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M34 45v29" stroke="${INK}" stroke-width="2.4"/>${star(22.5, 56, 7, HOT, -8)}`, '0 0 68 92');
+}
+
+/* 生日蠟燭，長度＝人數 */
+function candle(h, k) {
+  h = Math.max(h, 6);
+  let s = '';
+  for (let y = -14; y < h; y += 15) s += `<path d="M9 ${y + 36}l22-12v7l-22 12z" fill="${[HOT, INK, GREEN][k % 3]}"/>`;
+  const id = 'c' + uid++;
+  return svg(40, h + 24, `<path d="M20 1q9 9 5 15a6 6 0 0 1-10 0q-4-6 5-15z" fill="${SUN}" stroke="${INK}" stroke-width="2"/><path d="M20 15v9" stroke="${INK}" stroke-width="2.4"/>
+    <clipPath id="${id}"><rect x="10" y="23" width="20" height="${h}"/></clipPath><rect x="10" y="23" width="20" height="${h}" fill="${PAPER}"/><g clip-path="url(#${id})">${s}</g><rect x="10" y="23" width="20" height="${h}" fill="none" stroke="${PAPER}" stroke-width="3"/>`);
+}
+
+/* 地圖上的大頭針，面積＝人數 */
+function pin(h, k) {
+  return svg(h * .76, h, `<path d="M24 60C18 46 4 38 4 23a20 20 0 0 1 40 0C44 38 30 46 24 60z" fill="${[HOT, SUN, '#a9d8b0', PAPER][k % 4]}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="23" r="8" fill="${INK}"/>`, '0 0 48 63');
+}
+
 /* 購物紙袋，袋高＝人數 */
 function bag(h) {
   const w = 62, id = 'g' + uid++;
@@ -211,6 +235,7 @@ const WALLS = {
   reasons: scene(star(20, 128, 12, SUN, 14) + star(322, 146, 10, PAPER, 6)),
   unknown: scene(star(18, 70, 10, SUN, -8) + star(320, 160, 12, PAPER, 12)),
   extra: scene(star(22, 150, 11, PAPER, 8) + star(322, 128, 14, SUN, -10)),
+  who: scene(star(18, 150, 11, SUN, 10) + star(322, 160, 12, PAPER, -8)),
   reads: scene(star(20, 150, 11, SUN, 12) + star(322, 160, 10, PAPER, -8)),
   spend: scene(star(16, 60, 10, PAPER, -10) + star(20, 158, 12, SUN, 8)),
   genres: scene(star(18, 186, 10, SUN, 20) + star(326, 176, 11, PAPER, -6)),

@@ -21,7 +21,7 @@ const COVERS = {
 const PAGES = [
   { id: 'cover', name: '封面' }, { id: 'books', name: '推薦書' }, { id: 'reasons', name: '原因' }, { id: 'unknown', name: '初識' },
   { id: 'extra', name: '加購' },
-  { id: 'reads', name: '多常看書' }, { id: 'spend', name: '買書花費' }, { id: 'genres', name: '讀者興趣' }, { id: 'shops', name: '通路' }, { id: 'notes', name: '紙條' },
+  { id: 'who', name: '讀者輪廓' }, { id: 'reads', name: '多常看書' }, { id: 'spend', name: '買書花費' }, { id: 'genres', name: '讀者興趣' }, { id: 'shops', name: '通路' }, { id: 'notes', name: '紙條' },
   { id: 'colophon', name: '版權頁' }
 ];
 const NOTES = PAGES.findIndex(p => p.id === 'notes');
@@ -40,7 +40,7 @@ let tome = null, sit = { k: 1, x: 0, y: 0 };   // 封面那本立體的書，與
 let shut = 1, top0 = 0;        // 闔上時整本書的縮放與上緣位置
 
 /* ---------- 每一頁要說的話 ---------- */
-const pct = n => { const x = data.buyers ? n / data.buyers * 100 : 0; return x > 0 && x < .5 ? '<1' : Math.round(x); };
+const pct = (n, all = data.buyers) => { const x = all ? n / all * 100 : 0; return x > 0 && x < .5 ? '<1' : Math.round(x); };
 /* 人數寫法：1,234 人；上萬寫成 1.2 萬人 */
 const fmt = n => n < 10000 ? n.toLocaleString('en-US') : (n / 10000).toFixed(1).replace('.0', '') + ' 萬';
 /* 把占比說成「每幾人有幾人」：找分母最小、誤差 3% 以內的說法 */
@@ -56,7 +56,11 @@ function outOf(n) {
 /* 主角是百分比，旁邊小字是人數 */
 /* 書上的圖都照比例畫，物件數量固定，不會隨填答人數增加 */
 const share = (n, max, slots) => n > 0 ? Math.max(1, Math.round(n / max * slots)) : 0;
-const stat = n => `${pct(n)}%<small>${fmt(n)} 人</small>`;
+/* 讀者輪廓。後端還沒更新時沒有這份資料，先用快照的，百分比也用快照的人數算 */
+const who = () => data.who ? { ...data.who, all: data.buyers } : { ...window.BOOK_SNAPSHOT.who, all: SNAP_BUYERS };
+const SNAP_BUYERS = window.BOOK_SNAPSHOT.buyers;
+const top = list => list.reduce((a, b) => b.count > (a?.count || 0) ? b : a, null);
+const stat = (n, all) => `${pct(n, all)}%<small>${fmt(n)} 人</small>`;
 const newToAll = () => data.before[0].count;
 /* 每月花超過 1,000 元的級距，圖上用黃色標出來 */
 const OVER = ['1,001–2,000 元', '2,001–5,000 元', '5,001 元以上'];
@@ -90,6 +94,13 @@ const COPY = {
   },
   unknown: () => [`${pct(newToAll())}% 的人<br>買了從沒聽過的書`, '在這次推書之前，<br>他們完全不知道自己買的這本書。'],
   extra: () => [`${pct(data.extra.people)}% 的人<br>還多買了別的書`, '他們買的不只推薦書單。<br>前排是他們多買了什麼，可複選。'],
+  who() {
+    const w = who(), g = top(w.gender), a = top(w.age), [p, q] = w.place.filter(x => x.name !== '其他地方');
+    if (!g) return ['還沒有人買書', ''];
+    const live = p && q ? [p.name + '和' + q.name, p.count + q.count] : p && [p.name, p.count];
+    return [`${pct(g.count, w.all)}% ${g.name === '其他或不透露' ? '沒透露性別' : `是${esc(g.name)}`}${a ? `，<br>${esc(a.name)}最多` : ''}`, '這裡只算填問卷的買書人，不代表所有讀者。'
+      + (live ? `<br><b>${pct(live[1], w.all)}% 住在${esc(live[0])}</b>` : '')];
+  },
   reads: () => [`${pct(data.reads[0].count)}% 的人<br>幾乎每天看書`, `日曆底下疊得越高，這樣回答的人越多。<br><b>每週都看書的人，加起來有 ${pct(sum(data.reads.slice(0, 3)))}%</b>`],
   spend() {
     const over = sum(data.spend.filter(q => OVER.includes(q.name))), d = data.daily, rest = data.buyers - d.people;
@@ -176,6 +187,20 @@ function pieces(i) {
       label: `${q.name}，${pct(q.count)}%，${fmt(q.count)} 人`, say: `${esc(q.name)}<br>${pct(q.count)}% 多買了，共 ${fmt(q.count)} 人`,
       html: `<span class="num">${stat(q.count)}</span>${bag(82 * q.count / max)}<span class="leaf">${wrap(q.name)}</span>`
     })));
+  }
+  if (id === 'who') {
+    const w = who(), rows = [
+      [w.gender, .04, 108, (q, m) => reader(84 * Math.sqrt(q / m)), '是'],
+      [w.age, .56, 330, (q, m, k) => candle(48 * q / m, k), ''],
+      [w.place, .97, 330, (q, m, k) => pin(58 * Math.sqrt(q / m), k), '住在']];
+    return rows.flatMap(([list, d, room, draw, verb], row) => {
+      const max = top(list)?.count || 1, gap = row ? Math.min(104, room / list.length) : room;
+      return list.map((q, k) => ({
+        x: (k - (list.length - 1) / 2) * gap, d, w: Math.min(74, gap - 4), wait: row * .05 + k * .03,
+        label: `${q.name}，${pct(q.count, w.all)}%，${fmt(q.count)} 人`, say: `${q.name === '其他或不透露' ? '' : verb}${esc(q.name)}<br>${pct(q.count, w.all)}%，共 ${fmt(q.count)} 人`,
+        html: `<span class="num">${stat(q.count, w.all)}</span>${draw(q.count, max, k)}<span class="leaf${list.length > 4 ? ' slim' : ''}">${esc(q.name)}</span>`
+      }));
+    });
   }
   if (id === 'reads') {
     const max = Math.max(...data.reads.map(q => q.count)) || 1, days = [28, 16, 6, 2, 1, 0];   // 日曆上圈起來的天數
@@ -646,17 +671,22 @@ addEventListener('keydown', e => {
 const valid = d => d && Number.isFinite(d.respondents) && Number.isFinite(d.buyers) && d.buyers >= 0 && Array.isArray(d.notes) && d.pair && d.civic && d.daily && d.extra && Array.isArray(d.extra.kinds)
   && ['books', 'genres', 'shops', 'before', 'reasons', 'reads', 'spend'].every(k => Array.isArray(d[k]) && d[k].length);
 /* 還沒解鎖的書只給剪影 */
-const shot = (id, locked) => `<i class="shot${locked ? ' locked' : ''}"><img src="art/stage-${id}.webp" alt="" draggable="false"></i>`;
+const shot = (id, locked) => locked
+  ? `<i class="shot locked"><img src="art/tease-${id}.webp" alt="" draggable="false"><img class="glimpse" src="art/glimpse-${id}.webp" alt="" draggable="false"></i>`
+  : `<i class="shot"><img src="art/stage-${id}.webp" alt="" draggable="false"></i>`;
+const CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 11 8l-6 5.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$('open').innerHTML = `翻開這本書${ARROW}`;
 /* 首頁的集體進度，與進化路線圖 */
 function fillIntro() {
   const n = data.respondents, { stage: s, next, left, at } = upNext(n);
   $('count').innerHTML = `已有 <b>${fmt(n)}</b> 人共同書寫`;
-  $('form').innerHTML = `目前型態：${s.name}<u>看路線圖</u>`;
-  $('rail').style.setProperty('--at', at);
-  $('hint').textContent = failed && source === 'snapshot' ? `暫時連不上，先顯示 ${data.updatedAt.split(' ')[0]} 的統計` : next ? `再 ${left} 人，就能進化成${next.name}！` : '已經進化到最終型態！';
+  $('form').innerHTML = `<b>${s.name}</b><i>看路線圖${CHEV}</i>`;
+  $('grow').style.setProperty('--at', at); road.style.setProperty('--at', at);   // 離下一階段越近，暗處的書越清楚
+  $('grow').classList.toggle('last', !next);
+  $('hint').innerHTML = failed && source === 'snapshot' ? `暫時連不上，先顯示 ${esc(data.updatedAt.split(' ')[0])} 的統計` : next ? `再 <b>${left}</b> 人，就能進化成${next.name}！` : '已經進化到最終型態！';
   $('ahead').innerHTML = next ? `${shot(next.id, true)}<span>下一階段</span>` : '';
   const now = STAGES.indexOf(s);
-  road.querySelector('ol').innerHTML = STAGES.map((q, i) => `<li class="${i < now ? 'past' : i > now ? 'todo' : 'now'}">${shot(q.id, i > now)}<span><b>${i > now ? '？？？' : q.name}</b><small>${i < STAGES.length - 1 ? `${q.from}–${q.to} 人` : `${q.from} 人以上`}</small></span><em>${i < now ? '已走過' : i > now ? `還差 ${q.from - n} 人` : '現在'}</em></li>`).join('');
+  road.querySelector('ol').innerHTML = STAGES.map((q, i) => `<li class="${i < now ? 'past' : i > now ? i === now + 1 ? 'todo soon' : 'todo' : 'now'}">${shot(q.id, i > now)}<span><b>${i > now ? '？？？' : q.name}</b><small>${i < STAGES.length - 1 ? `${q.from}–${q.to} 人` : `${q.from} 人以上`}</small></span><em>${i < now ? '已走過' : i > now ? `還差 ${q.from - n} 人` : '現在'}</em></li>`).join('');
   road.querySelector('p').textContent = `資料蒐集至 ${data.updatedAt}，總共 ${fmt(data.buyers)} 人真的買了書`;
 }
 /* 讀最新資料。先用上次看到的那份開場；第一次來的人稍等一下，免得先看到舊的那本書又突然換掉 */
