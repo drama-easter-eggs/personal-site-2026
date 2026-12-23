@@ -8,7 +8,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const smooth = t => t * t * (3 - 2 * t);
 const spring = t => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
-const bare = s => s.replace(/[《》]/g, '');
+const bare = s => s.replace(/[《》]/g, '').replace(/。－(.*)－$/, '。$1');
 
 /* 書封圖檔在 covers/，由 tools/covers.py 產生。沒有對應圖檔的書會改用文字封面 */
 const plain = s => s.replace(/[^\p{L}\p{N}]/gu, '');
@@ -27,6 +27,7 @@ const PAGES = [
 const NOTES = PAGES.findIndex(p => p.id === 'notes');
 let TILT = 55, LEAN = 30, F, T; // 下頁躺平與上頁後仰的角度（依螢幕算）、紙的長度、書的厚度
 let data = window.BOOK_SNAPSHOT, W, H, P, S;
+let source = 'snapshot';      // 目前資料的來源：snapshot、saved（上次看到的）、live
 let pos = 0;                  // 0 = 封面，1.5 = 第一跨頁正翻到一半
 let noteAt = 0, order = [], spreads = [];   // order：這次打開時洗過的紙條順序
 const note = () => data.notes[order[noteAt]];
@@ -81,7 +82,7 @@ const COPY = {
     if (!a.count) return ['還沒有人買書', ''];
     const mate = p === a.name ? q : q === a.name ? p : '';
     return [`最多人買的是<br>《${esc(bare(a.name))}》`, `${pct(a.count)}% 的買書人買了它。書疊越高，買的人越多。`
-      + (count ? `<br><b>${mate ? `最常見的搭配是${esc(mate)}，${pct(count)}% 兩本都買` : `最常見的搭配：${esc(p)}和${esc(q)}，${pct(count)}%`}</b>` : '')];
+      + (count ? `<br><b>${mate ? `最常見的搭配是${esc(mate)}，${pct(count)}% 兩本都買` : `最常見的搭配：${esc(p)}<br>和${esc(q)}，${pct(count)}%`}</b>` : '')];
   },
   reasons() {
     const [a, b] = data.reasons;
@@ -98,6 +99,7 @@ const COPY = {
   genres() {
     const top = data.genres[0], pol = data.genres.find(g => g.name.startsWith('政治')), c = data.civic;
     const rank = data.genres.filter(g => g.count > pol.count).length + 1;
+    if (!top.count) return ['還沒有人回答<br>平常愛讀什麼', ''];
     return [rank === 1 ? '他們本來就愛讀政治' : `他們原本最愛讀${esc(top.name.split('、')[0])}，<br>政治只排第 ${rank}`, c.bought ? `<b>原本沒把政治當興趣的人裡，<br>${Math.round(c.bought / c.people * 100)}% 這次買了政治或民主的書</b>` : ''];
   },
   shops() {
@@ -192,7 +194,8 @@ function pieces(i) {
     }));
   }
   if (id === 'books') {
-    const rows = [[0, 4, 82, .06], [4, 4, 82, .5], [8, 3, 92, .93]];
+    const rows = [[0, 4, 82, .06], [4, 4, 82, .5], [8, 3, 92, .93]], top = data.books[0].count, layers = k => share(data.books[k]?.count || 0, top, 30);
+    const unit = Math.min(1.9, 27 / Math.max(1, layers(4)), 30 / Math.max(1, layers(8)));   // 後段的書也賣得好時，所有書疊一起變薄，不蓋到前一排
     return data.books.map((b, k) => {
       const row = Math.max(0, rows.findIndex(r => k >= r[0] && k < r[0] + r[1])), [from, n, gap, d] = rows[row];
       const big = !row, w = big ? 62 : 56, files = COVERS[plain(b.name)];
@@ -202,7 +205,7 @@ function pieces(i) {
       return {
         x: (k - from - (n - 1) / 2) * gap, d, w: w + 10, big, wait: row * .05 + (k - from) * .03,
         label: `${b.name}，${pct(b.count)}%，${fmt(b.count)} 人`, say: `${esc(b.name)}<br>${pct(b.count)}% 買了，共 ${fmt(b.count)} 人`,
-        html: `<span class="num">${pct(b.count)}%</span>${jacket}${pile(share(b.count, data.books[0].count, 30), w + 8, 1.9)}`
+        html: `<span class="num">${pct(b.count)}%</span>${jacket}${pile(layers(k), w + 8, unit)}`
       };
     });
   }
@@ -214,7 +217,7 @@ function pieces(i) {
       return {
         x: (k - from - (n - 1) / 2) * gap, d, w: 60, wait: row * .05 + (k - from) * .02,
         label: `${g.name}，${pct(g.count)}%，${fmt(g.count)} 人`, say: `${esc(g.name)}<br>${pct(g.count)}% 原本就愛讀，共 ${fmt(g.count)} 人`,
-        html: `<span class="num"><small>${fmt(g.count)} 人</small></span>${tree(g.count, max, g.name.startsWith('政治') ? HOT : greens[k % 3], k % 3, pct(g.count) + '%')}<span class="leaf">${(row < 2 ? g.name.replace(/、(?=.*、)/, '') : g.name).split('、').map(esc).join('<br>')}</span>`
+        html: `<span class="num"><small>${fmt(g.count)} 人</small>${36 * Math.sqrt(g.count / max) < 15 ? `<b class="mini">${pct(g.count)}%</b>` : ''}</span>${tree(g.count, max, g.name.startsWith('政治') ? HOT : greens[k % 3], k % 3, pct(g.count) + '%')}<span class="leaf">${(row < 2 ? g.name.replace(/、(?=.*、)/, '') : g.name).split('、').map(esc).join('<br>')}</span>`
       };
     });
   }
@@ -281,13 +284,33 @@ function setCopy(s, i, say) {
   const [t, sub] = copy(i);
   s.wall.querySelector('h2').innerHTML = t;
   s.wall.querySelector('p').innerHTML = say || sub;
+  fitHead(s);
+}
+/* 書名、數字變長時把標題縮小，每一行都不要折斷 */
+function fitHead(s) {
+  if (!S) return;
+  for (const [n, big, small] of [[s.wall.querySelector('h2'), 28, 19], [s.wall.querySelector('p'), 15, 11.5]]) {
+    const room = n.parentNode.clientWidth - 24 * S;
+    n.style.cssText = 'white-space:nowrap;width:max-content;margin-inline:auto';
+    let fs = big; do n.style.fontSize = fs * S + 'px'; while (n.offsetWidth > room && (fs -= .5) >= small);
+    if (n.offsetWidth > room) n.style.whiteSpace = n.style.width = '';
+    n.style.marginLeft = n.style.marginRight = n.style.width ? `calc(50% - ${n.offsetWidth / 2}px)` : '';
+  }
 }
 function fitNote() {
   const it = spreads[NOTES].items.find(x => x.note), n = it.inner.firstChild;
   // 紙條上緣不能碰到標題，所以可用高度由目前的螢幕算出來
   n.style.setProperty('--noteMax', Math.max(150, (screenY(it.d) - H * .022 - 86 * S) / S) + 'px');
+  const over = () => n.scrollHeight > n.clientHeight + 1, text = data.notes.length ? Array.from(note()) : null;
+  if (text) n.textContent = text.join('');
   let fs = 27;
-  do n.style.fontSize = fs + 'px'; while (n.scrollHeight > n.clientHeight + 1 && --fs > 11);
+  do n.style.fontSize = fs + 'px'; while (over() && --fs > 12);
+  if (!text || !over()) return;
+  // 縮到最小還是放不下的長留言：留得下多少就放多少，最後加「…」
+  n.style.fontSize = '13px';
+  let lo = 0, hi = text.length;
+  while (lo < hi) { const m = lo + hi + 1 >> 1; n.textContent = text.slice(0, m).join('').trimEnd() + '…'; if (over()) hi = m - 1; else lo = m; }
+  n.textContent = text.slice(0, lo).join('').trimEnd() + '…';
 }
 /* 版權頁的紙卡：字級由大往小試，直到放得進標題和下半頁之間 */
 function fitColophon() {
@@ -350,6 +373,7 @@ function measure() {
   st.setProperty('--w', W + 'px'); st.setProperty('--f', F + 'px'); st.setProperty('--t', T + 'px'); st.setProperty('--l', F + 'px');
   st.setProperty('--upright', 1 / Math.cos(LEAN * Math.PI / 180));                   // 上頁後仰時字會變扁，先拉長抵銷
   st.setProperty('--s', S); spreads[0].floor.firstChild.style.transform = `scale(${W / 351},${F / 506})`;
+  spreads.forEach(s => s.wall && fitHead(s));
   fitNote(); fitColophon(); render(); sizePull();
 }
 
@@ -619,7 +643,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- 即時資料 ---------- */
-const valid = d => d && d.buyers >= 0 && Array.isArray(d.notes) && d.pair && d.civic && d.daily && d.extra && Array.isArray(d.extra.kinds)
+const valid = d => d && Number.isFinite(d.respondents) && Number.isFinite(d.buyers) && d.buyers >= 0 && Array.isArray(d.notes) && d.pair && d.civic && d.daily && d.extra && Array.isArray(d.extra.kinds)
   && ['books', 'genres', 'shops', 'before', 'reasons', 'reads', 'spend'].every(k => Array.isArray(d[k]) && d[k].length);
 /* 還沒解鎖的書只給剪影 */
 const shot = (id, locked) => `<i class="shot${locked ? ' locked' : ''}"><img src="art/stage-${id}.webp" alt="" draggable="false"></i>`;
@@ -629,23 +653,47 @@ function fillIntro() {
   $('count').innerHTML = `已有 <b>${fmt(n)}</b> 人共同書寫`;
   $('form').innerHTML = `目前型態：${s.name}<u>看路線圖</u>`;
   $('rail').style.setProperty('--at', at);
-  $('hint').textContent = next ? `再 ${left} 人，就能進化成${next.name}！` : '已經進化到最終型態！';
+  $('hint').textContent = failed && source === 'snapshot' ? `暫時連不上，先顯示 ${data.updatedAt.split(' ')[0]} 的統計` : next ? `再 ${left} 人，就能進化成${next.name}！` : '已經進化到最終型態！';
   $('ahead').innerHTML = next ? `${shot(next.id, true)}<span>下一階段</span>` : '';
   const now = STAGES.indexOf(s);
   road.querySelector('ol').innerHTML = STAGES.map((q, i) => `<li class="${i < now ? 'past' : i > now ? 'todo' : 'now'}">${shot(q.id, i > now)}<span><b>${i > now ? '？？？' : q.name}</b><small>${i < STAGES.length - 1 ? `${q.from}–${q.to} 人` : `${q.from} 人以上`}</small></span><em>${i < now ? '已走過' : i > now ? `還差 ${q.from - n} 人` : '現在'}</em></li>`).join('');
   road.querySelector('p').textContent = `資料蒐集至 ${data.updatedAt}，總共 ${fmt(data.buyers)} 人真的買了書`;
 }
+/* 讀最新資料。先用上次看到的那份開場；第一次來的人稍等一下，免得先看到舊的那本書又突然換掉 */
+const KEEP = 'book-data-1', HOLD = 5000;
+let busy = false, asked = 0, same = 0, failed = 0;
+try { const saved = JSON.parse(localStorage.getItem(KEEP)); if (cfg.endpoint && valid(saved)) { data = saved; source = 'saved'; shuffle(); } } catch { /* 沒有或讀不到就算了 */ }
+const reveal = () => document.body.classList.remove('wait');
 async function refresh() {
-  if (!cfg.endpoint || document.hidden) return;
+  if (!cfg.endpoint || document.hidden || busy) return;
+  busy = true; asked = Date.now();
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
   try {
-    const next = await (await fetch(cfg.endpoint)).json();
-    if (!valid(next) || JSON.stringify(next) === JSON.stringify(data)) return;
-    if (drag || pull.q || pos !== current) return void setTimeout(refresh, 1500);   // 翻頁途中不換資料
-    const reading = note();
+    const next = await (await fetch(cfg.endpoint, { signal: stop.signal })).json();
+    if (!valid(next)) throw new Error('資料不完整');
+    failed = 0;
+    try { localStorage.setItem(KEEP, JSON.stringify(next)); } catch { /* 無痕模式 */ }
+    apply(next);
+  } catch { failed++; reveal(); if (source === 'snapshot') fillIntro(); }   // 連不上就繼續用手上的資料
+  clearTimeout(timer); busy = false;
+}
+function apply(next) {
+  if (source === 'live' && JSON.stringify(next) === JSON.stringify(data)) { same++; return; }
+  if (drag || pull.q || pos !== current) return void setTimeout(apply, 1500, next);   // 翻頁途中不換資料
+  const reading = note(), change = JSON.stringify(next) !== JSON.stringify(data);
+  source = 'live'; same = 0;
+  if (change) {
     data = next; shuffle(); noteAt = Math.max(0, order.indexOf(data.notes.indexOf(reading)));
     for (let i = 0; i < PAGES.length; i++) buildSpread(i);
-    buildPull(); fillIntro(); announce(current); measure();
-  } catch { /* 連不上就繼續用手上的資料 */ }
+    buildPull();
+  }
+  fillIntro(); announce(current); measure(); reveal();
+}
+/* 平常每分鐘問一次；一直沒變化或連不上時慢慢拉長，每個人的時間也錯開，不要同一秒湧進去 */
+const wave = .85 + Math.random() * .3;
+function tick() {
+  const gap = cfg.refreshSeconds * 1000 * wave * Math.min(5, 1 + Math.floor(same / 5) + failed);
+  if (Date.now() - asked >= gap) refresh();
 }
 
 /* ---------- 開書 ---------- */
@@ -711,6 +759,7 @@ if (cfg.demo) {   // 只給預覽頁用：拉一拉就能看不同人數的樣�
   const say = () => { box.firstChild.textContent = `試看 ${bar.value} 人`; }; say();
   bar.oninput = () => { say(); data.respondents = +bar.value; if (current) return; buildSpread(0); fillIntro(); measure(); };
 }
-refresh(); setInterval(refresh, cfg.refreshSeconds * 1000);
-document.addEventListener('visibilitychange', refresh);
+if (cfg.endpoint && source === 'snapshot' && !fromHash()) { document.body.classList.add('wait'); setTimeout(reveal, HOLD); }
+refresh(); setInterval(tick, 5000);
+document.addEventListener('visibilitychange', tick);
 }

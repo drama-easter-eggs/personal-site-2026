@@ -230,3 +230,11 @@ button{border:0;background:none;padding:0;cursor:pointer}
 #road .locked::after{font-size:23px}#road .todo b{letter-spacing:.08em}
 #survey{align-content:center;line-height:1.25;letter-spacing:.02em}
 @media (min-width:520px){#survey{display:flex;align-items:center;justify-content:center;font-size:16px}}
+.mini{display:block;font-weight:900;font-size:15px;line-height:1.1}
+/* 第一次打開、還在等最新人數時 */
+#wait{position:absolute;inset:0;display:none;place-items:center;font-weight:900;font-size:20px}
+.wait #wait{display:grid;animation:late 1.2s ease-in-out infinite alternate}
+.wait :is(.evo,#intro){opacity:0!important;pointer-events:none}
+:is(#stage>.evo,#intro){transition:opacity .35s}
+@keyframes late{from{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.wait #wait{animation:none}}
