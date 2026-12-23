@@ -21,7 +21,8 @@ const COVERS = {
 const PAGES = [
   { id: 'cover', name: '封面' }, { id: 'books', name: '推薦書' }, { id: 'reasons', name: '原因' }, { id: 'unknown', name: '初識' },
   { id: 'extra', name: '加購' },
-  { id: 'reads', name: '多常看書' }, { id: 'spend', name: '買書花費' }, { id: 'genres', name: '讀者興趣' }, { id: 'shops', name: '通路' }, { id: 'notes', name: '紙條' }
+  { id: 'reads', name: '多常看書' }, { id: 'spend', name: '買書花費' }, { id: 'genres', name: '讀者興趣' }, { id: 'shops', name: '通路' }, { id: 'notes', name: '紙條' },
+  { id: 'colophon', name: '版權頁' }
 ];
 const NOTES = PAGES.findIndex(p => p.id === 'notes');
 let TILT = 55, LEAN = 30, F, T; // 下頁躺平與上頁後仰的角度（依螢幕算）、紙的長度、書的厚度
@@ -34,6 +35,7 @@ function shuffle() {
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
 }
 shuffle();
+let tome = null, sit = { k: 1, x: 0, y: 0 };   // 封面那本立體的書，與它的大小和位置
 let shut = 1, top0 = 0;        // 闔上時整本書的縮放與上緣位置
 
 /* ---------- 每一頁要說的話 ---------- */
@@ -58,6 +60,21 @@ const newToAll = () => data.before[0].count;
 /* 每月花超過 1,000 元的級距，圖上用黃色標出來 */
 const OVER = ['1,001–2,000 元', '2,001–5,000 元', '5,001 元以上'];
 const sum = list => list.reduce((t, q) => t + q.count, 0);
+/* 版權頁。出版日期就是最後一份回覆的日期；資料只有月日，年份取「不會落在未來」的那一年 */
+const RESEARCHER = 'Mei';
+const THREADS = 'mei.thinking';
+function issued() {
+  const [, m, d] = String(data.updatedAt).match(/(\d+)\/(\d+)\s/) || [];
+  if (!m) return esc(data.updatedAt);
+  const now = new Date(), y = now.getFullYear() - (new Date(now.getFullYear(), m - 1, d) > now ? 1 : 0);
+  return `${y} 年 ${+m} 月 ${+d} 日`;
+}
+const colophon = () => `<div class="imprint"><h3>集體販讀誌</h3><dl>${[
+  ['研究者', RESEARCHER],
+  ['Threads', `<a href="https://www.threads.com/@${THREADS}" target="_blank" rel="noopener">@${THREADS}</a>`],
+  ['出版日期', issued()],
+  ['調查對象', `${fmt(data.respondents)} 人填答，<br>其中 ${fmt(data.buyers)} 人買了書`], ['定價', '免費'], ['ISBN', '沒有，這是一個網頁']
+].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p>書封圖片的權利屬於各出版社。<br>本書如有缺頁或破損，請重新整理。</p></div>`;
 const COPY = {
   books() {
     const [a] = data.books, { a: p, b: q, count } = data.pair;
@@ -68,10 +85,10 @@ const COPY = {
   },
   reasons() {
     const [a, b] = data.reasons;
-    return [`${esc(a.name)}，<br>也${esc(b.name)}`, '牌子越大，因為這個理由買書的人越多，<br>一人最多選 3 項。'];
+    return [`${esc(a.name)}，<br>也${esc(b.name)}`, ''];
   },
   unknown: () => [`${pct(newToAll())}% 的人<br>買了從沒聽過的書`, '在這次推書之前，<br>他們完全不知道自己買的這本書。'],
-  extra: () => [`${pct(data.extra.people)}% 的人<br>還多買了別的書`, `${fmt(data.buyers)} 人裡有 ${fmt(data.extra.people)} 人，買的不只推薦書單。<br>前排是他們多買了什麼，可複選。`],
+  extra: () => [`${pct(data.extra.people)}% 的人<br>還多買了別的書`, '他們買的不只推薦書單。<br>前排是他們多買了什麼，可複選。'],
   reads: () => [`${pct(data.reads[0].count)}% 的人<br>幾乎每天看書`, `日曆底下疊得越高，這樣回答的人越多。<br><b>每週都看書的人，加起來有 ${pct(sum(data.reads.slice(0, 3)))}%</b>`],
   spend() {
     const over = sum(data.spend.filter(q => OVER.includes(q.name))), d = data.daily, rest = data.buyers - d.people;
@@ -81,14 +98,14 @@ const COPY = {
   genres() {
     const top = data.genres[0], pol = data.genres.find(g => g.name.startsWith('政治')), c = data.civic;
     const rank = data.genres.filter(g => g.count > pol.count).length + 1;
-    return [rank === 1 ? '他們本來就愛讀政治' : `他們原本最愛讀${esc(top.name.split('、')[0])}，<br>政治只排第 ${rank}`, '樹越大，原本就愛讀的人越多，可複選。'
-      + (c.bought ? `<br><b>原本沒把政治當興趣的 ${fmt(c.people)} 人裡，<br>${Math.round(c.bought / c.people * 100)}% 這次買了政治或民主的書</b>` : '')];
+    return [rank === 1 ? '他們本來就愛讀政治' : `他們原本最愛讀${esc(top.name.split('、')[0])}，<br>政治只排第 ${rank}`, c.bought ? `<b>原本沒把政治當興趣的人裡，<br>${Math.round(c.bought / c.people * 100)}% 這次買了政治或民主的書</b>` : ''];
   },
   shops() {
     const top = data.shops.filter(s => s.name !== '其他')[0];
-    return [`最多人走進的書店<br>是${esc(top.name)}`, `${pct(top.count)}% 的買書人在這裡買，可複選。<br>樓越高、亮窗越多，去的人越多。`];
+    return [`最多人走進的書店<br>是${esc(top.name)}`, ''];
   },
-  notes: () => ['讀者留下的紙條', data.notes.length ? `共 ${data.notes.length} 張，每次隨機抽` : '']
+  notes: () => ['讀者留下的紙條', ''],
+  colophon: () => ['版權頁', '']
 };
 const copy = i => COPY[PAGES[i].id]();
 /* ---------- 紙雕物件：x 是左右位置，d 是在下半頁上的深度（0 線圈，1 靠近你） ---------- */
@@ -210,6 +227,9 @@ function pieces(i) {
     }));
     return list.concat({ x: 0, d: .3, w: 84, deco: true, wait: .16, html: cut('books', '84px') });
   }
+  if (id === 'colophon') return [
+    { x: 0, d: .4, w: 300, deco: true, wait: 0, html: colophon() },
+    { x: 0, d: .95, w: 96, deco: true, wait: .12, html: cut('books', '96px') }];
   if (id === 'notes') {
     const many = data.notes.length > 1;
     const card = { x: 0, d: .2, w: 300, deco: true, note: true, wait: 0, html: `<div class="note">${data.notes.length ? esc(note()) : '還沒有公開的紙條。之後會慢慢出現在這裡。'}</div>` };
@@ -230,10 +250,14 @@ function buildSpread(i) {
   const page = PAGES[i], s = { items: [], nodes: [] };
   const add = n => { book.append(n); s.nodes.push(n); return n; };
   if (i === 0) {
-    s.floor = add(el('div', 'sheet cover', coverFace()));
-    s.foil = foil(s.floor.querySelector('canvas'));
-    s.floor.onclick = () => settle(1, 1500);
-    s.floor.oncontextmenu = e => e.preventDefault();   // 手機長按時不要跳出選單
+    // 闔著的時候是立體的 tome；轉正之後換成這一張平的封面往上翻
+    const n = data.respondents, st = stageOf(n);
+    tome?.remove(); tome = makeBook(n); stage.insertBefore(tome, intro);
+    tome.onclick = () => settle(1, 1900);
+    tome.oncontextmenu = e => e.preventDefault();   // 手機長按時不要跳出選單
+    s.floor = add(el('div', 'sheet cover', `<div class="evo ${st.id} flat"><div class="f front" style="width:351px;height:506px">${front(st, n)}</div></div>`));
+    s.floor.querySelector('canvas') && foil(s.floor.querySelector('canvas'))(.1, .1);
+    body.rings.innerHTML = st.id === 'zine' ? `<svg viewBox="0 0 351 40">${thread()}</svg>` : '';   // 手工小誌內頁看得到縫線
   } else {
     s.wall = add(el('section', 'sheet wall ' + page.id, `${WALLS[page.id]}${torn}<div class="head"><h2></h2><p></p></div>`));
     s.floor = add(el('div', 'sheet floor ' + page.id, '<i class="torn low"></i>'));
@@ -243,7 +267,9 @@ function buildSpread(i) {
       it.shade.style.width = it.w * 1.25 + 'px';
       it.node = add(el('div', 'piece' + (it.big ? ' big ' : ' ') + page.id));
       it.inner = el(it.deco ? 'div' : 'button', 'in', it.html);
-      if (!it.deco) { it.inner.type = 'button'; it.inner.setAttribute('aria-label', it.label); it.inner.onclick = () => tap(i, it); }
+      if (!it.deco) { it.inner.type = 'button'; it.inner.setAttribute('aria-label', it.label); it.inner.onclick = () => tap(i, it);
+        for (const [on, off] of [['pointerenter', false], ['pointerleave', true]]) it.inner.addEventListener(on, e => { if (e.pointerType === 'mouse') kin(i, it).forEach(x => x.node.classList.toggle('over', !off)); });
+      }
       it.node.append(it.inner);
       s.items.push(it);
     }
@@ -251,6 +277,7 @@ function buildSpread(i) {
   spreads[i] = s;
 }
 function setCopy(s, i, say) {
+  s.items.forEach(it => it.node?.classList.remove('lit'));
   const [t, sub] = copy(i);
   s.wall.querySelector('h2').innerHTML = t;
   s.wall.querySelector('p').innerHTML = say || sub;
@@ -262,10 +289,20 @@ function fitNote() {
   let fs = 27;
   do n.style.fontSize = fs + 'px'; while (n.scrollHeight > n.clientHeight + 1 && --fs > 11);
 }
+/* 版權頁的紙卡：字級由大往小試，直到放得進標題和下半頁之間 */
+function fitColophon() {
+  const it = spreads[PAGES.length - 1].items[0], n = it.inner.firstChild;
+  const room = (screenY(it.d) - H * .022 - 74 * S) / S;
+  let fs = 16;
+  do n.style.fontSize = fs + 'px'; while (n.offsetHeight > room && (fs -= .5) > 9);
+}
+/* 同一組的紙雕（初識頁一邊有好幾排小書）一起露出人數 */
+const kin = (i, it) => spreads[i].items.filter(x => x.label === it.label);
 function tap(i, it) {
   if (it.draw) return drawNote(it.draw, it);
   if (it.pull) return pullTo(1);
   setCopy(spreads[i], i, it.say);
+  kin(i, it).forEach(x => x.node.classList.add('lit'));   // 點到的才露出人數
   $('live').textContent = it.label;
   wobble(it.inner);
 }
@@ -298,26 +335,29 @@ function screenY(d) {
 function measure() {
   H = stage.clientHeight; const sw = stage.clientWidth;
   W = Math.min(sw * .87, H * .535); F = Math.min(W * 1.35, H * .62); P = H * 4;   // 封面和每一張紙一樣大
-  S = Math.min(W / 351, H / 640); T = 30 * S;
+  S = Math.min(W / 351, H / 640); T = (9 + 34 * tome.T / 146) * S;   // 內頁的厚度跟著填答人數
   // 下頁往前躺、上頁往後仰，直到整本書剛好留在畫面裡
   for (TILT = 40; TILT < 74 && screenY(1) + T > H * .965; TILT += .5);
   const topY = a => { const r = a * Math.PI / 180; return eye() + (H * .52 - F * Math.cos(r) - eye()) * P / (P + F * Math.sin(r)); };
   for (LEAN = 0; LEAN < 60 && topY(LEAN) < H * .022; LEAN += .5);
   const st = document.documentElement.style;
-  const room = H * .96 - intro.offsetHeight - 26;
-  shut = Math.min(1.04, (room - H * .05) / F); top0 = Math.max(H * .05, (room - F * shut) * .5);
+  const side = sw > H * 1.3 && H < 480;   // 手機橫放：書在左、進度在右
+  stage.classList.toggle('side', side);
+  const room = side ? H * .97 : H - intro.offsetHeight - H * .025, [x0, y0, x1, y1] = tome.box, big = tome.stage.size;
+  sit.k = Math.min(((side ? sw * .46 : sw) - 22) / (x1 - x0), (room - H * .045) / (y1 - y0), 1.35) * (big + (1 - big) * .35);
+  sit.x = sw * (side ? .27 : .5) - (x0 + x1) / 2 * sit.k; sit.y = H * .02 + room / 2 - (y0 + y1) / 2 * sit.k;
+  shut = Math.min(1, room * .94 / F); top0 = (room - F * shut) * .5 + H * .02;
   st.setProperty('--w', W + 'px'); st.setProperty('--f', F + 'px'); st.setProperty('--t', T + 'px'); st.setProperty('--l', F + 'px');
   st.setProperty('--upright', 1 / Math.cos(LEAN * Math.PI / 180));                   // 上頁後仰時字會變扁，先拉長抵銷
-  st.setProperty('--hero', Math.min(W * .76, (F - W * .74) / .84) + 'px'); st.setProperty('--s', S);
-  fitNote(); render(); sizePull();
+  st.setProperty('--s', S); spreads[0].floor.firstChild.style.transform = `scale(${W / 351},${F / 506})`;
+  fitNote(); fitColophon(); render(); sizePull();
 }
 
 /* ---------- 立體書的機構 ----------
    像素描本：線圈在上緣，紙往上翻。翻過去的那張紙，背面就是下一頁的上半部。
    翻一頁分三段：紙雕收平、整張紙繞著線圈往上翻、下一頁的紙雕站起來。 */
 const body = {};
-for (const n of ['boardW', 'stackW', 'board', 'edge', 'block', 'rings', 'sideL', 'sideR', 'edgeT']) book.append(body[n] = el('div', 'sheet ' + n));
-body.rings.innerHTML = RINGS;
+for (const n of ['boardW', 'stackW', 'board', 'edge', 'block', 'rings']) book.append(body[n] = el('div', 'sheet ' + n));
 /* 按住封面時，整本書跟著手指或滑鼠轉。x、y 是目前角度，tx、ty 是目標角度 */
 const spin = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
 function spinTo(tx, ty) {
@@ -337,20 +377,30 @@ let shone = 0;
 function shine(now) {
   if (now - shone < 30) return;
   shone = now;
-  spreads[0].foil(spin.y / 24 + (calm.matches ? 0 : Math.sin(now / 2600) * .16), spin.x / 20);
+  tome.foil(spin.y / 24 + (calm.matches ? 0 : Math.sin(now / 2600) * .16), spin.x / 20);
 }
 function idle(now) { if (pos < .5 && !document.hidden) shine(now); requestAnimationFrame(idle); }
+/* 翻開封面的前三成時間：書先轉正、書盒滑走，再接到平的封面往上翻 */
+const READY = .3;
+function drawTome() {
+  const q = smooth(clamp(pos / READY)), on = pos < READY;
+  tome.style.visibility = on ? 'visible' : 'hidden'; book.style.opacity = +!on;
+  if (!on) return;
+  const flat = 1 - tome.T / 2 / LENS, kx = W * shut / 351 * flat, ky = F * shut / 506 * flat;
+  tome.style.transform = `translate(${mix(sit.x, stage.clientWidth / 2, q)}px,${mix(sit.y, top0 + F * shut / 2, q)}px) scale(${mix(sit.k, kx, q)})`;
+  tome.pose((POSE.rx + spin.x * .7) * (1 - q), clamp(POSE.ry + spin.y * .7, -34, -2) * (1 - q), q, mix(1, ky / kx, q));
+  if (spin.raf) shine(performance.now());
+}
 function render() {
-  const k = Math.min(Math.floor(pos), PAGES.length - 2), p = pos - k;
+  const k = Math.min(Math.floor(pos), PAGES.length - 2), p = k ? pos - k : clamp((pos - READY) / (1 - READY));
+  drawTome();
   const open = k ? 1 : smooth(clamp(p / .9)), tilt = TILT * open, spine = mix(top0, H * .52, open);
   const fold = k ? smooth(clamp(p / .28)) : 0;
   const go = smooth(clamp(k ? (p - .18) / .56 : p / .74)), turn = mix(tilt, 180 + LEAN, go);
   book.style.transform = `translateY(${spine}px) scale(${mix(shut, 1, open)})`;
   // 每個零件各自套用同一個透視，前後順序用 z-index 指定。
   // 交給瀏覽器的 3D 排序（preserve-3d）時，Chrome 會讓部分紙雕消失。
-  const turned = clamp(Math.hypot(spin.x, spin.y) / 8);                                    // 0 = 正面，1 = 已轉開
-  const ey = eye() - spine, lens = `translateY(${ey}px) perspective(${P / (1 + turned)}px) translateY(${-ey}px) `
-    + (turned ? `translateY(${F / 2}px) rotateX(${spin.x}deg) rotateY(${spin.y}deg) translateY(${-F / 2}px) ` : '');
+  const ey = eye() - spine, lens = `translateY(${ey}px) perspective(${P}px) translateY(${-ey}px) `;
   const flat = lens + `rotateX(${tilt}deg) `, leaf = lens + `rotateX(${turn}deg) `;       // 躺平的書面、正在翻的那張紙
   const past = turn > 90 - Math.atan2(ey, P) * 180 / Math.PI;                              // 紙已越過視線，看到的是背面
   const put = (n, z, t, show = true) => { n.style.zIndex = z; n.style.transform = t; n.style.visibility = show ? 'visible' : 'hidden'; };
@@ -360,15 +410,10 @@ function render() {
   const upper = lens + `rotateX(${k ? LEAN : turn - 180}deg) `;
   put(body.boardW, 1, upper + `translateZ(${-8 - T * done}px)`, k > 0 || past);
   put(body.stackW, 2, upper + 'translateZ(-2px)', k > 0);
-  body.stackW.style.setProperty('--n', mix(.25, 1, done));
+  body.stackW.style.setProperty('--n', mix(.25, 1, done) * T / S / 30);
   put(body.board, 1, flat + `translateZ(${-T * thick}px)`);
-  put(body.edge, 3, flat + `translateY(${F}px) rotateX(-90deg) scaleY(${thick})`, open > .02 || turned > 0);
-  put(body.edgeT, 3, flat + 'rotateX(-90deg)', turned > 0);
-  put(body.sideL, 3, flat + `translateX(${-W / 2}px) rotateY(90deg)`, turned > 0);
-  put(body.sideR, 3, flat + `translateX(${W / 2}px) rotateY(90deg)`, turned > 0);
-  body.block.style.setProperty('--fan', 1 - turned);
-  spreads[0].floor.style.setProperty('--gx', spin.y / 24); spreads[0].floor.style.setProperty('--gy', spin.x / 20);
-  if (turned) shine(performance.now());
+  put(body.edge, 3, flat + `translateY(${F}px) rotateX(-90deg) scaleY(${thick})`, open > .02);
+  body.block.style.setProperty('--fan', T / S / 30); body.board.style.opacity = k ? 1 : clamp(p * 7);
   put(body.block, 4, flat);
   put(body.rings, past ? 25 : 510, lens + 'translateZ(2px)');
 
@@ -409,7 +454,7 @@ function buildPull() {
   const book = (q, k) => {
     const w = 316 * q.count / max, inside = w >= 195, tight = w < 54, [bg, ink] = colors[k % 5];
     const num = `<b>${pct(q.count)}%<small>${fmt(q.count)} 人</small></b>`, name = `<span>${esc(FULL[q.name] || q.name).replace(/\|/g, '<wbr>')}</span>`;
-    return `<li${w > 150 && w < 245 ? ' class="mid"' : ''}><i style="width:${w.toFixed(1)}px;--bg:${bg};--on:${ink}">${tight ? '' : num}${inside ? name : ''}</i>${tight ? num : ''}${inside ? '' : name}</li>`;
+    return `<li tabindex="0"${w > 150 && w < 245 ? ' class="mid"' : ''}><i style="width:${w.toFixed(1)}px;--bg:${bg};--on:${ink}">${tight ? '' : num}${inside ? name : ''}</i>${tight ? num : ''}${inside ? '' : name}</li>`;
   };
   const folds = [];
   for (let k = 0; k < list.length; k += PER) folds.push(`<ul>${list.slice(k, k + PER).map((q, j) => book(q, k + j)).reverse().join('')}</ul>`);
@@ -418,6 +463,7 @@ function buildPull() {
     + `<button type="button" class="grip"><span></span>${ARROW}</button>`;
   pull.panels = [...long.querySelectorAll('.fold')]; pull.grip = long.lastElementChild;
   pull.grip.onclick = () => pullTo(0);
+  long.querySelectorAll('li').forEach(li => { li.onclick = () => { const on = li.classList.contains('lit'); long.querySelectorAll('.lit').forEach(x => x.classList.remove('lit')); li.classList.toggle('lit', !on); }; });
 }
 function sizePull() {
   if (!pull.panels.length) return;
@@ -489,9 +535,10 @@ function settle(target, ms = 1350) {
 }
 function announce(i) {
   const pg = PAGES[i];
-  bar.querySelectorAll('button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const tabs = $('tabs'), tab = tabs.children[i];
-  tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+  $('where').innerHTML = `<b>${pg.name}</b><small>目錄 ${i + 1} / ${PAGES.length}</small>`;
+  $('prev').disabled = !i; $('next').disabled = i === PAGES.length - 1;
+  bar.style.setProperty('--at', (i + 1) / PAGES.length);
+  toc.querySelectorAll('li button').forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (i !== current) {
     if (i === NOTES && data.notes.length) { noteAt = (noteAt + 1) % data.notes.length; showNote(); }   // 每次翻到都換一張
     if (i) { setCopy(spreads[i], i); $('live').textContent = spreads[i].wall.innerText; }
@@ -502,7 +549,7 @@ function announce(i) {
 
 let drag = null;
 stage.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return;
-  drag = { y: e.clientY, x: e.clientX, from: pos, t: e.timeStamp, on: false, spin: pos === 0 && !!e.target.closest('.cover') };
+  drag = { y: e.clientY, x: e.clientX, from: pos, t: e.timeStamp, on: false, spin: pos === 0 && !!e.target.closest('.evo') };
   if (drag.spin) turnCover(e);
   // 拉頁打開時，整個畫面的上下拖曳都是在拉它；沒打開時，要抓住那張摺紙才算
   drag.pull = pull.q > 0 || !!e.target.closest('.piece .folded');
@@ -510,8 +557,7 @@ stage.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) retur
 });
 /* 按哪裡，哪裡就往下沉 */
 function turnCover(e) {
-  const r = stage.getBoundingClientRect(), h = F * shut;
-  const nx = clamp((e.clientX - r.left - r.width / 2) / (W * shut / 2), -1.2, 1.2), ny = clamp((e.clientY - r.top - top0 - h / 2) / (h / 2), -1.2, 1.2);
+  const r = stage.getBoundingClientRect(), nx = clamp((e.clientX - r.left - sit.x) / (sit.k * 175), -1.2, 1.2), ny = clamp((e.clientY - r.top - sit.y) / (sit.k * 230), -1.2, 1.2);
   spinTo(-ny * 20, nx * 24);
 }
 stage.addEventListener('pointermove', e => {
@@ -544,7 +590,7 @@ const drop = e => {
     spinTo(0, 0);
     // 快速往上滑還是翻開；點一下也是翻開；按住轉動後放開就回正
     const ms = e.timeStamp - drag.t, dy = drag.y - e.clientY;
-    if (e.type === 'pointerup' && dy > 50 && dy / ms > .45) settle(1, 1500);
+    if (e.type === 'pointerup' && dy > 50 && dy / ms > .45) settle(1, 1900);
     if (drag.on || ms > 350) swallowClick();
   } else if (drag.pull) {
     if (drag.on) {
@@ -575,7 +621,20 @@ addEventListener('keydown', e => {
 /* ---------- 即時資料 ---------- */
 const valid = d => d && d.buyers >= 0 && Array.isArray(d.notes) && d.pair && d.civic && d.daily && d.extra && Array.isArray(d.extra.kinds)
   && ['books', 'genres', 'shops', 'before', 'reasons', 'reads', 'spend'].every(k => Array.isArray(d[k]) && d[k].length);
-function fillIntro() { $('introText').textContent = `${fmt(data.respondents)} 人填了問卷，其中 ${fmt(data.buyers)} 人真的買了書。資料到 ${data.updatedAt}，不代表所有讀者。`; }
+/* 還沒解鎖的書只給剪影 */
+const shot = (id, locked) => `<i class="shot${locked ? ' locked' : ''}"><img src="art/stage-${id}.webp" alt="" draggable="false"></i>`;
+/* 首頁的集體進度，與進化路線圖 */
+function fillIntro() {
+  const n = data.respondents, { stage: s, next, left, at } = upNext(n);
+  $('count').innerHTML = `已有 <b>${fmt(n)}</b> 人共同書寫`;
+  $('form').innerHTML = `目前型態：${s.name}<u>看路線圖</u>`;
+  $('rail').style.setProperty('--at', at);
+  $('hint').textContent = next ? `再 ${left} 人，就能進化成${next.name}！` : '已經進化到最終型態！';
+  $('ahead').innerHTML = next ? `${shot(next.id, true)}<span>下一階段</span>` : '';
+  const now = STAGES.indexOf(s);
+  road.querySelector('ol').innerHTML = STAGES.map((q, i) => `<li class="${i < now ? 'past' : i > now ? 'todo' : 'now'}">${shot(q.id, i > now)}<span><b>${i > now ? '？？？' : q.name}</b><small>${i < STAGES.length - 1 ? `${q.from}–${q.to} 人` : `${q.from} 人以上`}</small></span><em>${i < now ? '已走過' : i > now ? `還差 ${q.from - n} 人` : '現在'}</em></li>`).join('');
+  road.querySelector('p').textContent = `資料蒐集至 ${data.updatedAt}，總共 ${fmt(data.buyers)} 人真的買了書`;
+}
 async function refresh() {
   if (!cfg.endpoint || document.hidden) return;
   try {
@@ -591,9 +650,51 @@ async function refresh() {
 
 /* ---------- 開書 ---------- */
 document.documentElement.style.setProperty('--grain', makeGrain());
-bar.innerHTML = '<div id="tabs">' + PAGES.map(p => `<button type="button">${p.name}</button>`).join('') + `</div><a id="survey" href="${cfg.survey}" target="_blank" rel="noopener">填寫問卷</a>`;
-bar.querySelectorAll('button').forEach((b, i) => { b.onclick = () => settle(i); });
-$('open').onclick = () => settle(1, 1500);
+/* 底部導覽：目錄、上一頁、下一頁、填寫問卷。都在拇指構得到的地方，每顆至少 44px */
+const chevron = d => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+bar.innerHTML = `<button type="button" id="menu" aria-haspopup="dialog" aria-expanded="false">${chevron('M4 7h16M4 12h16M4 17h10')}<span id="where"></span></button>
+  <button type="button" id="prev" class="step" aria-label="上一頁">${chevron('M15 5l-7 7 7 7')}</button>
+  <button type="button" id="next" class="step" aria-label="下一頁">${chevron('M9 5l7 7-7 7')}</button>
+  <a id="survey" href="${cfg.survey}" target="_blank" rel="noopener"><span>填問卷，</span><span>讓書進化！</span></a>`;
+$('prev').onclick = () => settle(current - 1); $('next').onclick = () => settle(current + 1);
+
+/* 目錄：從底部滑上來，點選就翻過去；點外面、往下拖或按 Esc 會關掉 */
+const toc = $('toc'), tocList = toc.querySelector('ol');
+tocList.innerHTML = PAGES.map((p, i) => `<li><button type="button"><i>${i + 1}</i>${p.name}</button></li>`).join('');
+tocList.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { showToc(false); settle(i, i ? 1350 : 1100); }; });
+/* 從底部滑上來的紙：目錄與進化路線圖共用 */
+function makeSheet(box, opener, first) {
+  const card = box.querySelector('.sheetlet');
+  const show = on => {
+    if (on === box.classList.contains('on')) return;
+    box.classList.toggle('on', on); box.inert = !on;
+    stage.inert = bar.inert = on;
+    opener.setAttribute('aria-expanded', on);
+    card.style.transform = '';
+    (on ? box.querySelector(first) : opener).focus({ preventScroll: true });
+  };
+  opener.onclick = () => show(true);
+  box.querySelector('.scrim').onclick = box.querySelector('.shut').onclick = () => show(false);
+  addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+  let y0 = null, dy = 0;
+  card.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; });
+  card.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (dy > 8) { card.setPointerCapture(e.pointerId); card.style.transition = 'none'; card.style.transform = `translate(-50%, ${dy}px)`; }
+  });
+  const up = () => {
+    if (y0 === null) return;
+    y0 = null; card.style.transition = '';
+    if (dy > 8) swallowClick();
+    if (dy > 70) show(false); else card.style.transform = '';
+  };
+  card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+  return show;
+}
+const road = $('road'), showToc = makeSheet(toc, $('menu'), '[aria-current]');
+makeSheet(road, $('grow'), '.shut');
+$('open').onclick = () => settle(1, 1900);
 PAGES.forEach((_, i) => buildSpread(i));
 buildPull();
 fillIntro();
@@ -604,6 +705,12 @@ if (fromHash()) { pos = fromHash() - 1; settle(fromHash(), 1300); }
 addEventListener('hashchange', () => settle(fromHash()));
 new ResizeObserver(measure).observe(stage);
 document.fonts?.ready.then(measure);
+if (cfg.demo) {   // 只給預覽頁用：拉一拉就能看不同人數的樣子
+  const box = el('label', 'demo', `<span></span><input type="range" min="1" max="520" value="${data.respondents}">`), bar = box.lastChild;
+  document.body.append(box); document.body.classList.add('trial');
+  const say = () => { box.firstChild.textContent = `試看 ${bar.value} 人`; }; say();
+  bar.oninput = () => { say(); data.respondents = +bar.value; if (current) return; buildSpread(0); fillIntro(); measure(); };
+}
 refresh(); setInterval(refresh, cfg.refreshSeconds * 1000);
 document.addEventListener('visibilitychange', refresh);
 }
