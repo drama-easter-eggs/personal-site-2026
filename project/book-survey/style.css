@@ -217,8 +217,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .print b small{display:block;font-weight:700;font-size:12px;margin-top:2px}
 .print span{flex:1;min-width:0;padding-right:8px;font-weight:700;font-size:15px;line-height:1.22;word-break:keep-all}
 .print .mid span{font-size:13px;padding-right:3px}
-.top h2{position:absolute;left:18px;top:14px;font-weight:900;font-size:35px;line-height:1.1}
-.top p{position:absolute;left:19px;top:58px;font-size:15px;line-height:1.4}
+.top h2{position:absolute;left:18px;top:40%;transform:translateY(-50%);font-weight:900;font-size:35px;line-height:1.1}
 .top .cut{position:absolute;right:18px;bottom:0;height:calc(var(--ih)*.58)}
 #pull .grip{position:absolute;left:50%;bottom:0;height:37px;padding:0 20px;border-radius:14px 14px 0 0;transform-origin:50% 100%}
 #pull .grip.down svg{transform:rotate(180deg)}

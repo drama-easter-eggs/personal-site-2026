@@ -507,7 +507,7 @@ function buildPull() {
   };
   const folds = [];
   for (let k = 0; k < list.length; k += PER) folds.push(`<ul>${list.slice(k, k + PER).map((q, j) => book(q, k + j)).reverse().join('')}</ul>`);
-  folds.push(`<div class="top"><h2>為什麼買？</h2><p>書越長，選的人越多。<br>一人最多選 3 項。</p>${cut('eye', 'auto')}</div>`);
+  folds.push(`<div class="top"><h2>為什麼買？</h2>${cut('eye', 'auto')}</div>`);
   long.innerHTML = folds.map(f => `<div class="fold"><div class="print">${f}</div></div>`).join('')
     + `<button type="button" class="grip"><span></span>${ARROW}</button>`;
   pull.panels = [...long.querySelectorAll('.fold')]; pull.grip = long.lastElementChild;
