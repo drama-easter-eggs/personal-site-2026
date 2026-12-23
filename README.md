@@ -27,6 +27,7 @@ reference/            外部素材原檔（不會部署）
 ```
 project/to-creators-tw.html   寫給台灣創作者的話（原生頁面，直接改這裡）
 project/bl-gl-survey/         解碼 BL 與百合的情感經濟（鏡像，不要手改）
+project/book-survey/          跟著沈伯洋買書的你：立體書（從「book survey」專案的 site/ 複製，不要手改）
 ```
 
 `project/bl-gl-survey/` 是從「2026 BL百合研究網站」那個 repo 同步過來的，
