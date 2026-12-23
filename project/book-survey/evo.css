@@ -1,0 +1,119 @@
+:root{--red:#e8391d}
+.evo{position:absolute;width:0;height:0}
+.evo .f{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden;color:var(--paper)}
+.evo .f{outline:1px solid transparent}
+.evo .f i,.evo .f em{font-style:normal}
+.evo .shadow{background:#3a1a0c;box-shadow:0 0 40px 26px #3a1a0c;opacity:.4;filter:blur(16px);translate:-14px 30px}
+/* 共用構圖 */
+.evo .front{background:var(--red);overflow:hidden}
+.evo .ink{position:absolute;inset:0}
+.evo .lead{position:absolute;left:21px;top:22px;font-weight:700;font-size:21px;line-height:1.3;letter-spacing:.045em;white-space:nowrap}
+.evo .front h1{position:absolute;left:15px;top:50px;font-weight:900;font-size:110px;line-height:.98;letter-spacing:-.03em;white-space:nowrap}
+.evo .front h1 span{display:block}
+.evo .sub{position:absolute;left:237px;top:65px;font-weight:700;font-size:23px;line-height:1.3;white-space:nowrap}
+.evo .hero{position:absolute;left:62px;width:228px;bottom:76px}
+.evo .cut{display:block;height:auto;filter:drop-shadow(2px 4px 3px #5a120866)}
+.evo .hero .cut:last-child{position:absolute;left:19%;bottom:66%;transform:rotate(-4deg)}
+.evo .rays{display:none}
+.evo .status{position:absolute;left:22px;right:22px;bottom:22px;height:46px;display:grid;place-items:center;border-radius:8px;overflow:hidden;background:var(--green);font-weight:700;font-size:27px;line-height:1;letter-spacing:.14em}
+.evo .status span{position:relative;margin-right:-.14em}
+.evo .status canvas{position:absolute;inset:0;width:100%;height:100%}
+.evo .pages{background:linear-gradient(90deg,#3a1a0c33,#3a1a0c00 12% 80%,#3a1a0c44),linear-gradient(#3a1a0c22,#3a1a0c00 10% 85%,#3a1a0c33),var(--pages) 0 0/170px 4px;background-color:#efe6d4}
+.evo .spine{background:var(--red)}
+.evo .spine,.evo .wrap{display:flex;align-items:center;overflow:hidden}
+.evo .spine b{font-weight:900;white-space:nowrap}.evo .spine em{font-weight:700;margin-left:auto;white-space:nowrap}.evo .spine i{display:grid;margin-left:8px}
+.evo .spine svg{width:1em;height:1em}
+
+/* 1 手工小誌：紙本身是米色，紅色是一版一版印上去的 */
+.evo .leafs{background:#efe6d6 url(art/paper.jpg) 30% 20%/420px;box-shadow:0 0 1px #6b533c,1px 2px 2px #3a1a0c55}
+.evo .leafs.tint{background-color:#f3c9c0;background-blend-mode:multiply}
+.evo.zine .front{background:#f1e8d8 url(art/paper.jpg) 12% 40%/460px;box-shadow:1px 2px 3px #3a1a0c66}
+.evo.zine .ink{inset:0;background:url(art/paper.jpg) 12% 40%/460px,var(--grain),var(--red);background-blend-mode:multiply,normal,normal;clip-path:polygon(2.6% 2.2%,30% 1.5%,63% 2.3%,97.6% 1.6%,97.1% 30%,98% 61%,97% 98%,70% 97.6%,38% 98.4%,2.1% 97.7%,2.9% 66%,2% 33%)}
+.evo.zine .lead{top:40px;font-size:19.5px;left:24px}
+.evo.zine h1{top:62px;left:18px;font-size:107px;text-shadow:3px 2px 0 #ffd42e}
+.evo.zine .sub{top:76px;left:236px;font-size:22px}
+.evo.zine .hero{bottom:72px;width:214px;left:69px}
+.evo.zine .cut{filter:contrast(1.1) drop-shadow(2px 2px 0 #ffd42e)}
+.evo.zine .status{left:74px;right:74px;bottom:27px;height:42px;border-radius:0;background:#e9dcae;color:var(--ink);font-family:"LXGW WenKai TC",serif;font-size:26px;opacity:.96;box-shadow:1px 2px 3px #3a1a0c66;background-image:linear-gradient(#fff5,#fff0 30% 70%,#0001);clip-path:polygon(0 0,100% 0,98.6% 14%,100% 28%,98.6% 43%,100% 57%,98.6% 71%,100% 86%,98.8% 100%,0 100%,1.4% 86%,0 71%,1.4% 57%,0 43%,1.4% 28%,0 14%)}
+.evo .thread{position:absolute;left:0;top:0;width:351px;height:40px;overflow:visible}
+
+/* 2 口袋書：上光封面、平的膠裝書脊、壓痕 */
+.evo.pocket .front{background:linear-gradient(118deg,#fff0 30%,#ffffff30 42%,#ffffff12 50%,#fff0 51%),linear-gradient(#5a120800 15px,#5a120855 16px,#ffb09a66 17.5px,#fff0 19px),var(--red)}
+.evo.pocket .spine{background:linear-gradient(#5a120855,#5a120811 40%,#fff3),var(--red);padding:0 20px;font-size:17px}
+
+/* 3 平裝書：霧面、書腰 */
+.evo.paper .front{background:var(--grain),linear-gradient(#5a120800 19px,#5a120850 20.5px,#ffb09a55 22px,#fff0 25px),var(--red)}
+.evo.paper .spine{background:var(--grain),linear-gradient(#5a120866,#5a120811 45%,#fff3),var(--red);padding:0 20px;font-size:29px}
+.evo.paper .spine em{font-size:19px}
+.evo.paper .hero{bottom:96px;width:206px;left:73px}
+.evo .obi{background:linear-gradient(90deg,#0b3d1a33,#0000 4% 96%,#fff2),var(--grain),var(--green);box-shadow:0 -1px 0 #7fcf90,0 -3px 5px #3a0d0555}
+.evo .obi .status{inset:0;height:auto;background:none;border-radius:0;font-weight:900;font-size:50px;letter-spacing:.06em}
+.evo .obi .status span{margin-right:-.06em}
+.evo .obi.side{background:linear-gradient(90deg,#0b3d1a22,#0b3d1a77),var(--green)}
+
+/* 4–6 硬殼 */
+.evo .edge{background:#a92411}.evo .inside{background:#8d1c0c}
+.evo .band{position:absolute;left:0;right:0;top:0;height:9px;background:repeating-linear-gradient(90deg,#fbf6ea 0 4px,#2b8745 4px 8px);box-shadow:0 2px 3px #3a1a0c77}
+.evo.hard .front,.evo.deluxe .front{background:linear-gradient(#3a050066 0,#3a050000 3px 21px,#3a050088 25px,#3a050055 29px,#ffc0a055 33px,#fff0 37px),radial-gradient(90% 60% at 24% 10%,#ff8a6240,#0000),var(--weave),#d9341a;box-shadow:inset 0 0 0 1px #ff9a7a55}
+.evo.hard .spine .wrap,.evo.deluxe .spine .wrap{background:var(--weave),#d9341a}
+.evo .arc{overflow:hidden}.evo .arc .wrap{position:absolute;left:0;width:100%}.evo .arc u{position:absolute;inset:0}
+.evo .arc.spine{display:block;background:#b52a13}
+.evo.hard{--cap:#a92411}.evo.hard .wrap{padding:0 22px;font-size:35px}.evo.hard .wrap em{font-size:20px}
+.evo:is(.hard,.deluxe,.ency) .lead{top:42px;font-size:20px}
+.evo:is(.hard,.deluxe,.ency) h1{top:66px;font-size:107px;left:17px}
+.evo:is(.hard,.deluxe,.ency) .sub{top:80px;left:235px;font-size:22.5px}
+.evo.hard h1,.evo.hard .lead,.evo.hard .sub{text-shadow:0 -1px 0 #6e1305aa,0 1px 0 #ff9d8066}
+.evo.hard .hero{width:212px;left:70px;bottom:72px}
+.evo.hard .status{height:42px;bottom:22px;color:var(--ink);background:#c9cbd4;box-shadow:0 -1px 0 #7d1a0b,0 1px 0 #ff9a80aa}
+
+/* 5 典藏特刊：燙金、書盒、書籤帶 */
+.evo.deluxe :is(h1,.lead,.sub),.evo.ency :is(h1,.lead,.sub),.evo:is(.deluxe,.ency) .wrap :is(b,em){background:var(--gold) 30% 20%/760px 440px;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 -.7px 0 #6b1206) drop-shadow(0 .8px 0 #ff9d8055)}
+.evo:is(.deluxe,.ency) .wrap i{color:#f1cf80}
+.evo.deluxe{--cap:#a92411}.evo.deluxe .wrap{padding:0 22px;font-size:35px}.evo.deluxe .wrap em{font-size:20px}
+.evo.deluxe .ink::before{content:"";position:absolute;inset:36px 9px 9px;padding:2px;background:var(--gold) 60% 40%/900px 600px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.evo.deluxe .lead{top:46px}.evo.deluxe h1{top:68px}.evo.deluxe .sub{top:82px}
+.evo.deluxe .hero{width:226px;left:62px;bottom:62px}
+.evo:is(.deluxe) .pages{background:linear-gradient(90deg,#3a1a0c55,#fff5 30%,#3a1a0c00 55%,#3a1a0c55),var(--gilt) 0 0/170px 4px}
+.evo .case{background:radial-gradient(circle at 3px 3px,#4b433c 1.1px,#0000 1.5px) 0 0/7px 7px,linear-gradient(100deg,#2a2521,#171412 60%,#0f0d0c)}
+.evo .case.side{background:linear-gradient(90deg,#0000,#0008),radial-gradient(circle at 3px 3px,#3a332e 1.1px,#0000 1.5px) 0 0/7px 7px,#120f0d}
+.evo .f.case:not(.side){-webkit-mask:radial-gradient(circle at 50% 0,#0000 43px,#000 43.7px);mask:radial-gradient(circle at 50% 0,#0000 43px,#000 43.7px)}
+.evo .notch{position:absolute;left:50%;top:-47px;width:94px;height:94px;margin-left:-47px;border-radius:50%;border:4px solid #6d6257}
+.evo .rim{background:#7a6e62}
+.evo .gap{background:linear-gradient(#0000,#1d0903aa)}
+.evo .case .status{background:none;height:52px;bottom:24px;border-radius:0;font-weight:900;font-size:38px;letter-spacing:.12em;overflow:visible}
+.evo .case .status span{background:var(--gold) 45% 50%/700px 420px;-webkit-background-clip:text;background-clip:text;color:transparent}
+.evo .ribbon{filter:drop-shadow(-2px 3px 2px #3a1a0c66)}.evo .ribbon svg{overflow:visible}
+
+/* 6 百科全書：半皮裝。黑色細紋皮做書脊與包角，紅布面、三面燙金書口、同色皮索引標籤 */
+.evo.ency{--cap:#0f0d0c;--hide:var(--leather),#2b2420}
+.evo.ency .front{background:linear-gradient(#0000 40px,#3a050077 41px,#3a050000 52px),radial-gradient(90% 60% at 24% 14%,#ff8a6238,#0000),var(--weave),#c92b14;box-shadow:inset 0 0 0 1px #ff9a7a44}
+.evo .hide{position:absolute;left:0;right:0;top:0;height:42px;background:linear-gradient(#0008 0,#0000 4px 20px,#000b 26px,#0006 30px,#fff3 34px,#0000 38px),var(--hide);background-blend-mode:normal,multiply,normal;border-bottom:2px solid #e9c06a}
+.evo.ency .arc{background:#1b1614}
+.evo.ency .wrap{display:block;background:var(--hide);background-blend-mode:multiply,normal}
+.evo.ency .wrap b{position:absolute;left:80px;width:191px;top:50%;transform:translateY(-50%);text-align:center;font-size:36px;line-height:1.1}
+.evo.ency .wrap i{position:absolute;width:28px;top:50%;margin:0;transform:translateY(-50%);font-size:27px;color:#ecc673}
+.evo .wrap s{position:absolute;top:0;bottom:0;width:1.6px;background:var(--gold) 40% 40%/500px 300px}
+.evo.ency .edge{background:#8d1c0c}
+.evo.ency .pages{background:linear-gradient(90deg,#3a1a0c66,#fff6 26%,#3a1a0c00 50%,#3a1a0c66),var(--gilt) 0 0/200px 4px}
+.evo.ency .band{background:repeating-linear-gradient(90deg,#fbf6ea 0 4px,#171412 4px 8px)}
+.evo.ency .ink::before,.evo.ency .ink::after{content:"";position:absolute;inset:53px 11px 11px;padding:2.4px;background:var(--gold) 60% 40%/900px 600px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.evo.ency .ink::after{inset:58px 16px 16px;padding:1px}
+.evo.ency .lead{top:64px;left:27px;font-size:19px}.evo.ency h1{top:86px;left:23px;font-size:102px}.evo.ency .sub{top:99px;left:231px;font-size:21.5px}
+.evo.ency .hero{width:194px;left:79px;bottom:76px}
+.evo.ency .rays{display:block;position:absolute;left:50%;top:22%;width:300px;height:300px;margin:-150px;background:var(--gold) 40% 40%/900px 600px;-webkit-mask:repeating-conic-gradient(#000 0 .7deg,#0000 1.2deg 6deg),radial-gradient(#000 44%,#0000 66%);-webkit-mask-composite:source-in;mask:repeating-conic-gradient(#000 0 .7deg,#0000 1.2deg 6deg) intersect,radial-gradient(#000 44%,#0000 66%)}
+.evo.ency .status{left:72px;right:72px;bottom:27px;height:42px;border-radius:3px;background:var(--hide);background-blend-mode:multiply,normal;font-weight:900;font-size:24px;letter-spacing:.1em;box-shadow:inset 0 0 0 1.5px #e9c06a,inset 0 0 0 4px #1b1614,inset 0 0 0 4.8px #b98a3e,1px 2px 3px #3a050099}
+.evo.ency .status span{margin-right:-.1em;background:linear-gradient(105deg,#f0c876,#fff3c9 45%,#ecc06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.evo .corner{position:absolute;bottom:0;width:74px;height:74px;background:#e9c06a}
+.evo .corner::after{content:"";position:absolute;inset:0;background:var(--hide);background-blend-mode:multiply,normal}
+.evo .corner.c{left:0;clip-path:polygon(0 0,100% 100%,0 100%)}.evo .corner.c::after{clip-path:polygon(0 3px,calc(100% - 3px) 100%,0 100%)}
+.evo .corner.d{right:0;clip-path:polygon(100% 0,100% 100%,0 100%)}.evo .corner.d::after{clip-path:polygon(100% 3px,100% 100%,3px 100%)}
+.evo .tab{border-radius:0 5px 5px 0;background:linear-gradient(90deg,#000a 0 26%,#0000 56%),var(--hide);background-blend-mode:normal,multiply,normal;box-shadow:inset 0 0 0 1px #0000,inset -1px 0 0 #e9c06a,inset 0 1px 0 #e9c06a,inset 0 -1px 0 #e9c06a,1px 2px 2px #3a1a0c88}
+.evo .tab span{position:absolute;right:4px;top:0;bottom:0;writing-mode:vertical-rl;text-align:center;font-weight:700;font-size:14px;line-height:19px;color:#f3d28a}
+.evo:is(.deluxe,.ency) :is(.lead,.sub){background:linear-gradient(105deg,#f3cf82,#fff3c9 35%,#f0c876 60%,#ffeebb);-webkit-background-clip:text;background-clip:text}
+.evo.zine .lead{top:42px}.evo.zine h1{top:66px}.evo.zine .sub{top:80px}
+.evo.ency .rib .wrap{background:linear-gradient(90deg,#0009,#fff4 34%,#fff1 60%,#000b),var(--hide);background-blend-mode:normal,multiply,normal}
+
+/* 轉動時燙金跟著走光 */
+.evo:is(.deluxe,.ency) h1{background-position:calc(30% + var(--gx,0)*45%) calc(20% + var(--gy,0)*45%)}
+.evo .f{cursor:pointer}.evo .shadow{pointer-events:none}
+.flat{position:absolute;left:0;top:0}

@@ -160,11 +160,6 @@ const cut = (name, w, style = '') => `<img class="cut" src="art/${name}.webp" al
 const ARROW = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 14V3M3 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const torn = '<i class="torn"></i>';
 
-/* 封面：滿版色塊、大刊名、一個主角。最下面是燙銀箔的標籤 */
-const coverFace = () => `<h1><span class="lead">跟著沈伯洋買書的你，是什麼樣的</span><span class="mast">讀者<i>？</i></span></h1>
-  <div class="hero">${cut('books', '100%')}${cut('eye', '66%')}</div>
-  <p class="foil"><canvas width="640" height="96"></canvas><span>快閃・消費者調查</span></p>`;
-
 /* 燙箔：每個像素有自己的法線（紙紋＋壓印時的微微起伏），再去反射兩盞柔光。
    回傳 paint(gx, gy)：書往哪邊轉，反光就往哪邊走 */
 function foil(canvas) {
@@ -209,12 +204,6 @@ function foil(canvas) {
   };
 }
 
-/* 上緣的線圈：上下兩排孔，中間是鐵線 */
-const RINGS = `<svg viewBox="0 0 351 34" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => {
-  const x = 19.5 + i * 26;
-  return `<circle cx="${x}" cy="5" r="4.4" fill="#3a0d05"/><circle cx="${x}" cy="29" r="4.4" fill="#3a0d05"/><path d="M${x} 5V29" stroke="${INK}" stroke-width="5.4" stroke-linecap="round"/><path d="M${x - 1} 7V27" stroke="#cfc8bd" stroke-width="1.5" stroke-linecap="round"/>`;
-}).join('')}</svg>`;
-
 /* 每個跨頁印在紙上的星星 */
 const scene = body => `<svg viewBox="0 0 340 340" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`;
 const WALLS = {
@@ -226,5 +215,6 @@ const WALLS = {
   spend: scene(star(16, 60, 10, PAPER, -10) + star(20, 158, 12, SUN, 8)),
   genres: scene(star(18, 186, 10, SUN, 20) + star(326, 176, 11, PAPER, -6)),
   shops: scene(star(20, 104, 10, SUN, 8) + star(320, 92, 13, PAPER, 14)),
-  notes: scene(star(306, 116, 22, SUN, 10) + star(28, 128, 12, PAPER, -14) + star(262, 92, 8, PAPER, 0))
+  notes: scene(star(306, 116, 22, SUN, 10) + star(28, 128, 12, PAPER, -14) + star(262, 92, 8, PAPER, 0)),
+  colophon: scene(star(22, 60, 10, SUN, -10) + star(320, 48, 9, PAPER, 12))
 };
