@@ -2,7 +2,7 @@
 /* 產生要部署的乾淨版：把 HTML / CSS / JS 的註解拿掉，原始碼留在 main。
    用法：node tools/build-clean.mjs <輸出目錄>                            */
 
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ if (!out) { console.error('usage: node tools/build-clean.mjs <outdir>'); process
 
 /* 會被部署的東西；docs/、reference/、README.md、tools/ 都是工作材料，不上線。 */
 const COPY = ['assets', 'CNAME', 'favicon.ico', 'index.html', 'project', 'robots.txt', 'site.webmanifest', 'sitemap.xml'];
-const STRIP = { '.html': stripHtml, '.css': stripCss, '.js': stripJs };
+const STRIP = { '.html': stripHtml, '.css': stripCss, '.js': stripJs, '.svg': stripHtml, '.txt': stripTxt };
 
 /* ---- HTML：只吃真正的 <!-- -->，標籤屬性與 script/style 內文原樣帶過 ---- */
 function stripHtml(src) {
@@ -79,9 +79,20 @@ function stripJs(src) {
     if (/[\w$)\]]/.test(last)) return RE_OK_BEFORE.test(t);
     return true;
   };
+  const depth = [];                         // 每進一層樣板字串的 ${} 就記一層大括號
+  const template = j => {                   // 從 j 抄到樣板字串結束，或下一個 ${ 為止；${} 裡面照一般程式碼處理
+    while (j < src.length && src[j] !== '`' && !(src[j] === '$' && src[j + 1] === '{')) j += src[j] === '\\' ? 2 : 1;
+    const open = src[j] === '$';
+    if (open) depth.push(0);
+    const chunk = src.slice(i, j + (open ? 2 : 1));
+    res += chunk; prev = (prev + chunk).slice(-24); i += chunk.length;
+  };
   while (i < src.length) {
     const c = src[i];
-    if (c === '"' || c === "'" || c === '`') {
+    if (c === '`') { template(i + 1); continue; }
+    if (depth.length && c === '{') depth[depth.length - 1]++;
+    if (depth.length && c === '}' && depth[depth.length - 1]-- === 0) { depth.pop(); template(i + 1); continue; }
+    if (c === '"' || c === "'") {
       let j = i + 1;
       while (j < src.length && src[j] !== c) { if (src[j] === '\\') j++; j++; }
       const chunk = src.slice(i, Math.min(j + 1, src.length));
@@ -118,6 +129,11 @@ function stripJs(src) {
   return res;
 }
 
+/* ---- 純文字（book-survey/insight.txt）：「//」開頭的行是寫作說明 ---- */
+function stripTxt(src) {
+  return src.split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+}
+
 /* 註解拿掉之後留下的空行收乾：行尾空白去掉，連續空行併成一行。 */
 function tidy(src) {
   const lines = src.split('\n').map(l => l.replace(/[ \t]+$/, ''));
@@ -137,8 +153,12 @@ for (const item of COPY) {
   cpSync(from, join(out, item), { recursive: true });
 }
 
+/* book-survey 最上層的文字檔全部清，之後新增檔案也不會漏 */
+const BOOK = readdirSync(join(root, 'project/book-survey'))
+  .filter(f => /\.(html|css|js|svg|txt)$/.test(f)).map(f => 'project/book-survey/' + f);
+
 let n = 0;
-for (const rel of ['index.html', 'project/to-creators-tw.html', 'assets/css/style.css', 'assets/js/main.js']) {
+for (const rel of ['index.html', 'project/to-creators-tw.html', 'assets/css/style.css', 'assets/js/main.js', ...BOOK]) {
   const file = join(out, rel);
   const before = readFileSync(file, 'utf8');
   const after = tidy(STRIP['.' + rel.split('.').pop()](before));
