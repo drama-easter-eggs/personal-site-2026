@@ -3,6 +3,11 @@ window.BOOK_SNAPSHOT = {
  "updatedAt": "12/20 18:52",
  "respondents": 62,
  "buyers": 45,
+ "who": {
+  "gender": [{ "name": "女性", "count": 32 }, { "name": "男性", "count": 11 }, { "name": "其他或不透露", "count": 2 }],
+  "age": [{ "name": "34 歲以下", "count": 11 }, { "name": "35–44 歲", "count": 17 }, { "name": "45 歲以上", "count": 16 }],
+  "place": [{ "name": "台北市", "count": 18 }, { "name": "新北市", "count": 11 }, { "name": "其他地方", "count": 16 }]
+ },
  "books": [
   {
    "name": "《害群之人》",
