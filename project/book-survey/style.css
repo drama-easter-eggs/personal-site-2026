@@ -256,3 +256,15 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .who .num{font-size:20px;line-height:1}.who .leaf{padding:2px 6px 3px;line-height:1.12}
 .who .leaf.slim{font-size:12px;padding:2px 4px 3px}
 @media (max-width:350px){#grow{--stub:78px}#grow>span{margin:0 9px 0 12px}#hint{font-size:12px;letter-spacing:-.02em}#count{font-size:14px}#count b{font-size:34px}#ahead img{height:76px}}
+/* 書角：下面兩角翻到下一頁，上面兩角往回翻。點擊範圍也包含書的邊緣。平常看不見，只有滑鼠移上去才翹起來 */
+.corner{--c:calc(var(--w)*.13);position:absolute;z-index:3;width:calc(var(--w)*.2);height:calc(var(--w)*.2 + var(--t));min-width:56px;min-height:56px;touch-action:none}
+.corner.l{left:-10px}.corner.r{right:-10px}
+.corner.on{bottom:calc(var(--t)*-1 - 4px)}.corner.back{top:-12px}
+.corner i{display:none;position:absolute;width:var(--c);height:var(--c);scale:0;transition:scale .25s cubic-bezier(.2,.8,.3,1.4);filter:drop-shadow(0 0 2px #3a0d0588);
+  background:linear-gradient(var(--deg),#a62c12 49.5%,#cdbda3 50%,#fffaf0 60%,#eadfca 78%,#fbf6ea)}
+.corner.on i{bottom:calc(var(--t) + 4px)}.corner.back i{top:12px;height:calc(var(--c)*var(--upright,1))}
+.corner.l i{left:10px}.corner.r i{right:10px}
+.on.r i{--deg:315deg;transform-origin:100% 100%;border-radius:5px 0 0 0}.on.l i{--deg:45deg;transform-origin:0 100%;border-radius:0 5px 0 0}
+.back.r i{--deg:225deg;transform-origin:100% 0;border-radius:0 0 0 5px}.back.l i{--deg:135deg;transform-origin:0 0;border-radius:0 0 5px 0}
+@media (hover:hover){.corner i{display:block}.corner:hover i{scale:1.15}}
+@media (prefers-reduced-motion:reduce){.corner i{transition:none}}

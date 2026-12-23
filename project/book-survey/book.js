@@ -289,6 +289,15 @@ function buildSpread(i) {
   } else {
     s.wall = add(el('section', 'sheet wall ' + page.id, `${WALLS[page.id]}${torn}<div class="head"><h2></h2><p></p></div>`));
     s.floor = add(el('div', 'sheet floor ' + page.id, '<i class="torn low"></i>'));
+    // 點書角翻頁：下面兩角翻到下一頁，上面兩角往回翻。圖案疊在書角上面，重疊的地方以圖案為準。
+    // 鍵盤和報讀軟體用底下的「上一頁」「下一頁」
+    for (const [sheet, step, edge] of [[s.wall, -1, 'back'], [s.floor, 1, 'on']]) for (const side of ['l', 'r']) {
+      if (i + step >= PAGES.length) continue;
+      const c = el('button', `corner ${edge} ${side}`, '<i></i>');
+      c.type = 'button'; c.tabIndex = -1; c.setAttribute('aria-hidden', 'true');
+      c.onclick = () => settle(i + step);
+      sheet.append(c);
+    }
     setCopy(s, i);
     for (const it of pieces(i)) {
       it.shade = el('i', 'shade'); s.floor.append(it.shade);   // 影子印在紙上，不另開 3D 圖層
